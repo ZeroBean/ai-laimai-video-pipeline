@@ -5,7 +5,7 @@ const [url,cutsF,W='760',DPRA]=process.argv.slice(2); const CUTS=JSON.parse(fs.r
 const b=await puppeteer.launch({executablePath:CHROME,headless:'new',args:['--no-sandbox','--disable-gpu','--hide-scrollbars']});
 const p=await b.newPage();if(process.env.NOJS)await p.setJavaScriptEnabled(false);await p.emulateTimezone('Asia/Shanghai');await p.setViewport({width:+W,height:1400,deviceScaleFactor:DPRA?+DPRA:1080/ +W});
 await p.goto(url,{waitUntil:'networkidle2',timeout:100000});await new Promise(r=>setTimeout(r,7000));
-await p.evaluate(()=>{for(const b of document.querySelectorAll('a,button')){if(/^(accept|reject|only essential|refuse|agree|i accept|got it)/i.test(b.textContent.trim())){b.click();}}});
+await p.evaluate(()=>{for(const b of document.querySelectorAll('a,button,div,span')){if(/^(accept|reject|only essential|refuse|agree|i accept|got it|同意|知道了|接受|展开Show Notes|展开全文)$/i.test(b.textContent.trim())){b.click();}}});
 await p.addStyleTag({content:'[id*=cookie],[class*=cookie],[id*=consent],[class*=consent],[class*=paywall],[class*=newsletter],[class*=popup],[class*=modal],iframe,[id*=taboola],[class*=taboola],[id*=outbrain],[class*=outbrain],[class*=Ad_],[class*=ad-],[id^=ad],[class*=sponsor]{display:none!important}'});
 await new Promise(r=>setTimeout(r,1200));if(process.env.HIDEFIXED)await p.evaluate(()=>{for(const e of document.querySelectorAll('body *')){const s=getComputedStyle(e);if(s.position==='fixed'&&e.getBoundingClientRect().height<1500)e.style.display='none';}});
 const ZO=fs.readFileSync(new URL('zhover.js',import.meta.url),'utf8');

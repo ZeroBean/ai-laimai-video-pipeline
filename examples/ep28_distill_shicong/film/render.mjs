@@ -18,9 +18,9 @@ await warm();
 if (mode === 'stills') for (const t of args) { await settle(+t); await p.screenshot({ path: `${dir}out/still_${(+t).toFixed(2)}.jpg`, type: 'jpeg', quality: 90 }); console.log('still', t); }
 if (mode === 'clip') {
   const [out, a, c] = args, fps = 30, f0 = Math.round(+a * fps), f1 = Math.round(+c * fps);
-  const ff = spawn(FF, ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(fps), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency', '-threads', '2', '-crf', '20', '-maxrate', '12M', '-bufsize', '24M', '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const ff = spawn(FF, ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(fps), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-profile:v', 'high', '-level', '4.2', '-threads', '3', '-crf', '15', '-maxrate', '18M', '-bufsize', '36M', '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] });
   const t0 = Date.now();
-  for (let i = f0; i < f1; i++) { await settle(i / fps); const buf = await p.screenshot({ type: 'jpeg', quality: 95 }); if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); if ((i - f0 + 1) % 150 === 0) console.log(i - f0 + 1, ((Date.now() - t0) / 1000).toFixed(0) + 's'); }
+  for (let i = f0; i < f1; i++) { await settle(i / fps); const buf = await p.screenshot({ type: 'jpeg', quality: 97 }); if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); if ((i - f0 + 1) % 150 === 0) console.log(i - f0 + 1, ((Date.now() - t0) / 1000).toFixed(0) + 's'); }
   ff.stdin.end(); await new Promise(r => ff.on('close', r)); console.log('CLIP_DONE', f1 - f0, ((Date.now() - t0) / 1000).toFixed(0) + 's');
 }
 await b.close();

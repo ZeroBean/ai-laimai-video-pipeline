@@ -14,7 +14,7 @@ for ((k = 0; k < N; k++)); do
 done
 wait
 FC+="[0:v]trim=start_frame=$PREV,setpts=PTS-STARTPTS[bz];${LAB}[bz]concat=n=$((2*N+1)):v=1:a=0[v]"
-$FF -y -v error "${INPUTS[@]}" -filter_complex "$FC" -map "[v]" -r 30 -fps_mode cfr -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -threads 3 out/video_patched.mp4
+$FF -y -v error "${INPUTS[@]}" -filter_complex "$FC" -map "[v]" -r 30 -fps_mode cfr -c:v libx264 -preset medium -profile:v high -level 4.2 -crf 15 -maxrate 18M -bufsize 36M -pix_fmt yuv420p -threads 4 out/video_patched.mp4
 NF1=$($FP -v error -count_packets -select_streams v:0 -show_entries stream=nb_read_packets,r_frame_rate -of csv=p=0 out/video_patched.mp4)
 [ "$NF1" = "30/1,$NF0" ] || { echo "帧数/帧率不对：母版 $NF0 帧，补后 $NF1"; exit 1; }
 cp out/video_patched.mp4 out/video_master.mp4

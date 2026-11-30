@@ -19,7 +19,7 @@ for (const s of ctx.SH) {
     if (s.m === 'fill') vf = `${eq}fps=30,split[a][b];[a]scale=-2:1920,crop=1080:1920,boxblur=28:2,eq=brightness=-0.04[bg];[b]scale=1080:-2:flags=lanczos[fg];[bg][fg]overlay=0:(H-h)/2`;
     if (s.m === 'rot') vf = `${eq}fps=30,transpose=1,scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,unsharp=5:5:0.5`;
     if (s.m === 'blur') vf = `${eq}fps=30,scale=-2:1920,crop=1080:1920,boxblur=24:2`;
-    const r = spawnSync(FF, ['-y', '-v', 'error', '-ss', String(s.ss), '-t', ((s.b - s.a) * s.rate + .5).toFixed(2), '-i', F + s.src, '-an', '-filter_complex', vf, '-frames:v', String(n), '-q:v', '3', dir + '%04d.jpg'], { encoding: 'utf8' });
+    const r = spawnSync(FF, ['-y', '-v', 'error', '-ss', String(s.ss), '-t', ((s.b - s.a) * s.rate + .5).toFixed(2), '-i', F + s.src, '-an', '-filter_complex', vf, '-frames:v', String(n), '-q:v', '2', dir + '%04d.jpg'], { encoding: 'utf8' });
     if (r.status) { console.error('FAIL', s.id, r.stderr); process.exit(1); }
     console.log('seq', s.id, fs.readdirSync(dir).length, '/', n);
   }
