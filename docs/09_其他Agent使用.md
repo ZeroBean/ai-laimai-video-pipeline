@@ -57,14 +57,14 @@ aider --read AGENTS.md
 **A. 我写好了口播稿**
 ```
 做新一期《AI来龙去脉》。口播稿在 <路径>。
-先 bash scripts/new_episode.sh ep29_<英文名> 建目录，把稿子原样存进去，
+先运行 python pipeline.py init ep29_<英文名>（或 bash scripts/new_episode.sh ep29_<英文名>）建目录，把稿子原样存进去，
 然后按 AGENTS.md 的流程走：先核稿，把结论交给我，别跳步。
 ```
 
 **B. 我只有一个主题**
 ```
 做新一期《AI来龙去脉》，主题：<一句话主题 / 新闻链接>。
-先 bash scripts/new_episode.sh ep29_<英文名> 建目录，
+先运行 python pipeline.py init ep29_<英文名>（或 bash scripts/new_episode.sh ep29_<英文名>）建目录，
 按 docs/08_文案写作.md 的 B 方式写稿：调研、选结构、给 3 个标题和文案 v1，写完停下来等我改。
 ```
 

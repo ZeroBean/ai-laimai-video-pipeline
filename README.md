@@ -53,7 +53,12 @@ python tools/final_qc.py  国产AI师从美国_v1.mp4      # 字幕逐屏对时
 ## 两种开始方式
 
 ```bash
-bash scripts/new_episode.sh ep29_xxx    # 新建一期，带好全套工具
+# 方式 1：跨平台纯 Python 单入口（Linux / macOS / Windows 通用，无需 Bash 或 Node.js）
+python smoke_check.py                         # 5 秒环境冒烟自检
+python pipeline.py init ep29_xxx [成片名]      # 新建一期并自动生成当日 <YYMMDD>文案V1.md
+
+# 方式 2：Linux / macOS 原生 Shell + Node 工具链
+bash scripts/new_episode.sh ep29_xxx
 ```
 
 | | 你给什么 | Agent 先做什么 |
@@ -65,7 +70,7 @@ bash scripts/new_episode.sh ep29_xxx    # 新建一期，带好全套工具
 
 ## 配置说明
 
-**依赖**：Linux · Node.js 20 · Google Chrome · Python 3.9+ · ffmpeg 7 · yt-dlp（需要 deno）· faster-whisper · Noto Sans CJK 字体
+**依赖**：Linux / macOS / Windows · Google Chrome（或 Edge / Chromium）· Python 3.10+ · ffmpeg · yt-dlp · faster-whisper · 中文字体（Noto Sans CJK / PingFang / 微软雅黑；纯 Python 管线无需 Node.js）
 
 <details>
 <summary><b>环境变量（.env）</b></summary>
@@ -119,7 +124,7 @@ flowchart TD
 
 | 步 | 做什么 | 产出 |
 |---|---|---|
-| ⓪ 写稿 | 只给主题时：调研、选结构、写 3 个标题 + 文案 | `文案_AI生成_v1.md` |
+| ⓪ 写稿 | 只给主题时：调研、选结构、写 3 个标题 + 口播正文（日期+版本号命名） | `<YYMMDD>文案V1.md` |
 | ① 核稿 | 逐句查事实；上传的稿默认不改，只提大的逻辑谬误和明确事实错误 | `事实核对.md` |
 | ② 配音 | 整句合成，型号、数字的读法写进读音表 | `tts/` |
 | ③ 分镜 | 先从风格库选风格，再定配色、主线怎么往前走，逐句写画面 | `分镜_v1.md` |
