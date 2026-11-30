@@ -13,3 +13,5 @@ node_modules/
 **/资料/网页存档/
 *.mp4
 *.wav
+# 单期业务工程与生成产物
+episodes/
