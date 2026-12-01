@@ -8,7 +8,9 @@ const HAND = "'LongCang','KaiTi','STKaiti',cursive";
 // 默认配色（每期可在 kf.js 或 scenes.js 顶部覆盖 C 的主题色：颜色从当期题材主体品牌色中取）
 const C = {
   paper: '#F3F4F1', paper2: '#E8EAE5', ink: '#1C1F24', sub: '#5E646C', dim: '#9AA0A8', line: '#C9CDC6',
-  or: '#D97757', orL: '#F4C3AE', gr: '#76B900', grL: '#CFE8A0', yw: '#FFD43B', cy: '#38BDF8', pk: '#F472B6', white: '#FFFFFF'
+  or: '#D97757', orL: '#F4C3AE', gr: '#76B900', grL: '#CFE8A0', yw: '#FFD43B', cy: '#38BDF8', pk: '#F472B6', white: '#FFFFFF',
+  // 原理暗底双色语义默认色：暖橙=AI/待证/异常，翠绿=验证通过/基准，警示红=报错
+  amber: '#FF7A33', mint: '#2AF598', err: '#FF4D4F'
 };
 const CAPC = { o: '#F29A74', g: '#A6E03A', y: '#FFD43B', c: '#67E8F9', p: '#F9A8D4' };
 const ACCOUNT_NAME = window.ACCOUNT_NAME || 'AI来龙去脉';
@@ -49,8 +51,8 @@ function paper(bg) {
   div(root, { inset: 0, opacity: 0.16, mixBlendMode: 'multiply', backgroundImage: GRAIN });
 }
 
-// 深石墨暗底（适合⑤深色状态色 / ⑨暗金总图 / ⑩蓝图纸）
-function darkStage(bg = '#11141A', gridCol = 'rgba(255,255,255,.045)') {
+// 深石墨暗底（适合⑤深色状态色 / ⑨暗金总图 / ⑩蓝图纸；可选 accent 为底部微弱主题氛围光）
+function darkStage(bg = '#0E1014', gridCol = 'rgba(255,255,255,.045)', accent = '') {
   root.innerHTML = '';
   root.style.background = bg;
   div(root, {
@@ -58,8 +60,15 @@ function darkStage(bg = '#11141A', gridCol = 'rgba(255,255,255,.045)') {
     backgroundImage: `linear-gradient(${gridCol} 1px, transparent 1px), linear-gradient(90deg, ${gridCol} 1px, transparent 1px)`,
     backgroundSize: '48px 48px'
   });
-  div(root, { inset: 0, background: 'radial-gradient(100% 55% at 50% 24%, rgba(255,255,255,.06) 0%, rgba(0,0,0,.35) 100%)' });
+  div(root, { inset: 0, background: 'radial-gradient(100% 55% at 50% 24%, rgba(255,255,255,.06) 0%, rgba(0,0,0,.38) 100%)' });
+  if (accent) {
+    div(root, { inset: 0, background: `radial-gradient(90% 42% at 50% 82%, ${accent}22 0%, transparent 72%)` });
+  }
 }
+
+// 语义微辉光辅助（暗底原理画面中强化橙/绿双色可读性）
+const glowBox = (col, r = 24) => `0 0 ${r}px ${col}55, inset 0 0 ${Math.round(r * 0.55)}px ${col}26`;
+const glowText = (col, r = 18) => `0 0 ${r}px ${col}88`;
 
 // 单张静态实拍满屏（仅底部字幕带加渐变保可读性，不整体压暗）
 function footage(src, o = {}) {
@@ -180,6 +189,314 @@ function txt(el, x, y, s, o = {}) {
   const t = el('text', { x, y, fill: o.c || C.ink, 'font-size': o.fs || 28, 'font-family': o.en ? EN : ZH, 'font-weight': o.fw || 700, 'text-anchor': o.a || 'middle', opacity: o.op === undefined ? 1 : o.op });
   t.textContent = s;
   return t;
+}
+
+// ============================================================================
+// 进阶视觉动效组件（纯 CSS/SVG 确定性纯函数，1080x1920 竖屏安全区 y:200~1480）
+// ============================================================================
+
+// 1. 背景巨幅低透明度强调字（在实拍或主画面背后弹出关键词，强化转折层次）
+function bgWord(t, t0, text, o = {}) {
+  if (t < t0) return null;
+  const p = eo(pg(t, t0, o.d || 0.28));
+  const op = (o.op === undefined ? 0.22 : o.op) * p;
+  return div(root, {
+    left: '0px', right: '0px', top: (o.y === undefined ? 520 : o.y) + 'px',
+    textAlign: 'center', font: `900 ${o.fs || 340}px/1.0 ${o.ff || ZH}`,
+    color: o.col || '#FFFFFF', opacity: op, letterSpacing: (o.ls === undefined ? 48 : o.ls) + 'px',
+    transform: `scale(${lerp(1.18, 1.0, p)})`, zIndex: o.z || 2, pointerEvents: 'none', whiteSpace: 'nowrap'
+  }, text);
+}
+
+// 2. 3D 玻璃卡片 Z 轴光束穿透（适用：跨学科融合 / 多技术串联 / 产业链穿透）
+// layers: [{ tag:'科学领域', title:'解析数论', sub:'ζ(s) 临界带' }, ...]（建议 3~6 层）
+function glassStack3D(t, t0, layers, o = {}) {
+  const col = o.col || C.amber;
+  const totalD = o.d || 3.2;
+  const p = pg(t, t0, totalD);
+  const pTilt = eio(cl((p - 0.32) / 0.36));      // 0.32~0.68：从平面交叠转向 3D 等距纵深
+  const pBeam = eo(cl((p - 0.56) / 0.44));       // 0.56~1.00：立体光束贯穿所有层
+  const n = Math.max(1, layers.length);
+
+  const stage = div(root, {
+    left: '0px', top: (o.top || 210) + 'px', width: W + 'px', height: (o.h || 1240) + 'px',
+    perspective: '1500px', overflow: 'visible', zIndex: o.z || 8
+  });
+
+  const rx = lerp(0, o.rx === undefined ? 48 : o.rx, pTilt);
+  const rz = lerp(0, o.rz === undefined ? -14 : o.rz, pTilt);
+  const world = div(stage, {
+    left: '50%', top: '50%', width: '0px', height: '0px',
+    transformStyle: 'preserve-3d',
+    transform: `translate3d(0, ${lerp(0, 10, pTilt)}px, 0) rotateX(${rx}deg) rotateZ(${rz}deg)`
+  });
+
+  const cw = o.cw || 780, ch = o.ch || 250;
+  const gapZ = o.gapZ || Math.min(240, Math.round(720 / Math.max(1, n - 1)));
+  const coreLabel = o.coreLabel || '共有区域';
+
+  layers.forEach((L, idx) => {
+    const enterP = eo(pg(t, t0 + idx * 0.14, 0.38));
+    if (enterP <= 0) return;
+    const hitThreshold = (idx + 0.25) / n;
+    const lit = pBeam >= hitThreshold ? eo(cl((pBeam - hitThreshold) * n * 1.4)) : 0;
+
+    // 平面阶段略微错位形成重叠交集，3D 阶段沿 Z 轴整齐拉开纵深（每层底部留足文字展示区）
+    const flatX = (idx - (n - 1) / 2) * 34;
+    const flatY = (idx - (n - 1) / 2) * 56;
+    const zPos = lerp(idx * 4, ((n - 1) / 2 - idx) * gapZ, pTilt);
+    const xPos = lerp(flatX, 0, pTilt);
+    const yPos = lerp(flatY, 0, pTilt);
+    const lCol = L.col || col;
+    const borderCol = lit > 0.05 ? lCol : 'rgba(255,255,255,.28)';
+
+    const card = div(world, {
+      left: (-cw / 2) + 'px', top: (-ch / 2) + 'px', width: cw + 'px', height: ch + 'px',
+      borderRadius: '20px',
+      border: `${lit > 0.05 ? 3 : 2}px ${pTilt > 0.15 ? 'solid' : 'dashed'} ${borderCol}`,
+      background: `linear-gradient(135deg, rgba(22,25,32,${lerp(0.86, 0.68, pTilt)}) 0%, rgba(14,16,20,${lerp(0.9, 0.58, pTilt)}) 100%)`,
+      boxShadow: lit > 0.05 ? glowBox(lCol, 28) : '0 18px 46px rgba(0,0,0,.42)',
+      opacity: enterP,
+      transformStyle: 'preserve-3d',
+      transform: `translate3d(${xPos}px, ${yPos}px, ${zPos}px) scale(${lerp(0.92, 1, enterP)})`,
+      padding: '22px 34px'
+    });
+
+    if (L.tag) {
+      div(card, { left: '300px', bottom: L.sub ? '128px' : '102px', font: `700 22px ${ZH}`, color: lit > 0.05 ? lCol : '#8A93A2', letterSpacing: '3px' }, L.tag);
+    }
+    div(card, {
+      right: '36px', bottom: L.sub ? '62px' : '32px', textAlign: 'right',
+      font: `900 ${o.titleFs || 54}px/1.1 ${ZH}`, color: lit > 0.05 ? '#FFFFFF' : '#E2E6ED',
+      textShadow: lit > 0.05 ? glowText(lCol, 20) : 'none'
+    }, L.title);
+    if (L.sub) {
+      div(card, { right: '36px', bottom: '20px', textAlign: 'right', font: `600 26px ${EN},${ZH}`, color: '#A5AEBE' }, L.sub);
+    }
+
+    // 每层左侧交集窗口（光束穿过时点亮）
+    const winOp = cl(pTilt * 1.4) * (0.3 + 0.7 * lit);
+    div(card, {
+      left: '40px', top: '52px', width: '216px', height: '146px', borderRadius: '10px',
+      border: `2px solid ${lCol}`,
+      background: lit > 0.05 ? `${lCol}3A` : `${lCol}14`,
+      boxShadow: lit > 0.05 ? glowBox(lCol, 22) : 'none',
+      opacity: winOp
+    });
+  });
+
+  // 平面交集徽标（阶段 1 末期亮起）或 3D 穿透光柱（阶段 2 贯通所有层）
+  const coreOp = eo(cl((p - 0.18) / 0.16));
+  if (coreOp > 0) {
+    const beamH = lerp(146, gapZ * (n - 1) + 40, pTilt) * Math.max(0.15, pTilt < 0.1 ? 1 : pBeam);
+    const topZ = lerp(n * 4 + 8, ((n - 1) / 2) * gapZ + 14, pTilt);
+    div(world, {
+      left: (-cw / 2 + 40) + 'px', top: (-ch / 2 + 52) + 'px', width: '216px', height: '146px',
+      borderRadius: '10px', background: col, opacity: coreOp * 0.94,
+      boxShadow: glowBox(col, 34),
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      font: `900 32px ${ZH}`, color: '#111317', letterSpacing: '2px',
+      transform: `translate3d(0, 0, ${topZ}px)`
+    }, coreLabel);
+
+    if (pBeam > 0.02 && pTilt > 0.25) {
+      div(world, {
+        left: (-cw / 2 + 40) + 'px', top: (-ch / 2 + 125) + 'px', width: '216px', height: beamH + 'px',
+        transformOrigin: '50% 0%',
+        transform: `translate3d(0, 0, ${topZ}px) rotateX(-90deg)`,
+        background: `linear-gradient(180deg, ${col}D8 0%, ${col}55 75%, ${col}08 100%)`,
+        boxShadow: `0 0 40px ${col}77`,
+        opacity: pBeam * 0.84
+      });
+    }
+  }
+  return stage;
+}
+
+// 3. 桌台证据叠落（浅灰工作台 + 左侧编号页签 + 真网页/论文截图带投影逐张叠落）
+// items: [{ src:'img/web_a.png', t0:0.4, rot:-2, x:96, y:230, w:910, h:1040, label:'科技日报 · 2025-07' }, ...]
+function evidenceDrop(t, items, o = {}) {
+  if (o.desk !== false) {
+    root.innerHTML = '';
+    root.style.background = o.bg || '#DCDFE4';
+    div(root, {
+      inset: 0,
+      backgroundImage: 'linear-gradient(rgba(28,31,36,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(28,31,36,.055) 1px, transparent 1px)',
+      backgroundSize: '36px 36px'
+    });
+    div(root, { inset: 0, background: 'radial-gradient(120% 70% at 50% 15%, rgba(255,255,255,.55) 0%, rgba(0,0,0,.08) 100%)' });
+  }
+  if (o.tab) {
+    div(root, {
+      left: '0px', top: (o.tabY || 240) + 'px', width: '64px', padding: '22px 0',
+      background: '#C5C9D1', borderRadius: '0 14px 14px 0', boxShadow: '4px 8px 20px rgba(0,0,0,.12)',
+      textAlign: 'center', font: `900 30px ${EN},${ZH}`, color: '#39404A', zIndex: 4
+    }, o.tab);
+  }
+
+  let latestIdx = -1;
+  items.forEach((it, idx) => { if (t >= it.t0) latestIdx = idx; });
+
+  items.forEach((it, idx) => {
+    if (t < it.t0) return;
+    const p = eo(pg(t, it.t0, it.d || 0.34));
+    const isOld = idx < latestIdx;
+    const w = it.w || 900, h = it.h || 1060;
+    const x = it.x === undefined ? (W - w) / 2 + 18 : it.x;
+    const y = it.y === undefined ? 230 + idx * 34 : it.y;
+    const rot = it.rot === undefined ? (idx % 2 === 0 ? -1.8 : 1.5) : it.rot;
+
+    const card = div(root, {
+      left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px',
+      borderRadius: (it.r || 12) + 'px', overflow: 'hidden', background: '#FFFFFF',
+      boxShadow: isOld ? '0 14px 36px rgba(0,0,0,.18)' : '0 34px 84px rgba(0,0,0,.32)',
+      opacity: p,
+      transform: `translateY(${lerp(-70, 0, p)}px) rotate(${lerp(rot * 1.8, rot, p)}deg) scale(${lerp(1.1, isOld ? 0.985 : 1, p)})`,
+      filter: isOld ? 'brightness(.93)' : 'none',
+      zIndex: (o.z || 6) + idx
+    });
+    img(card, it.src, {
+      left: (it.ix || 0) + 'px', top: (it.iy || 0) + 'px',
+      width: (it.iw || w) + 'px'
+    });
+    if (it.label) {
+      div(card, {
+        left: '20px', top: '20px', padding: '7px 16px', borderRadius: '8px',
+        background: 'rgba(20,23,28,.82)', font: `700 24px ${ZH}`, color: '#FFFFFF', zIndex: 5
+      }, it.label);
+    }
+  });
+}
+
+// 4. 3D 透视公式/逻辑逐级校验阶梯（无小人、硬核极简版：待审橙 → 通过绿 / 报错红闪微震 → 修正绿）
+// steps: [{ text:'1 + 1', tPass:1.2 }, { text:'= succ (1 + 1)', tErr:2.4, fix:'= succ (1 + 0)', tFix:3.6 }, ...]
+function stepVerify(t, steps, o = {}) {
+  const colWait = o.colWait || C.amber;
+  const colPass = o.colPass || C.mint;
+  const colErr = o.colErr || C.err;
+  const topY = o.top || 270;
+  const stepH = o.stepH || Math.min(185, Math.floor(1100 / Math.max(1, steps.length)));
+
+  const wrap = div(root, {
+    left: '0px', top: topY + 'px', width: W + 'px', height: (stepH * steps.length + 120) + 'px',
+    perspective: '1200px', zIndex: o.z || 10
+  });
+
+  steps.forEach((st, idx) => {
+    const tIn = st.tIn === undefined ? (o.t0 || 0) + idx * 0.12 : st.tIn;
+    const pIn = eo(pg(t, tIn, 0.3));
+    if (pIn <= 0) return;
+
+    const isFixed = st.tFix !== undefined && t >= st.tFix;
+    const isErr = !isFixed && st.tErr !== undefined && t >= st.tErr;
+    const isPass = isFixed || (st.tPass !== undefined && t >= st.tPass);
+
+    const col = isErr ? colErr : (isPass ? colPass : colWait);
+    const badge = isErr ? (st.errLabel || '报错 ✗') : (isPass ? (st.passLabel || '通过 ✓') : (st.waitLabel || '待验'));
+    const text = (isFixed && st.fix) ? st.fix : st.text;
+    const shake = isErr ? Math.sin((t - st.tErr) * 55) * 14 * Math.exp(-(t - st.tErr) * 4.5) : 0;
+
+    // 阶梯错位递增，形成纵深推进感
+    const x = 64 + idx * 24;
+    const w = W - 128 - idx * 24;
+    const y = idx * stepH;
+    const box = div(wrap, {
+      left: x + 'px', top: y + 'px', width: w + 'px', height: (stepH - 26) + 'px',
+      borderRadius: '14px',
+      border: `3px solid ${col}`,
+      background: isErr ? `${colErr}22` : (isPass ? `${colPass}18` : 'rgba(20,24,32,.86)'),
+      boxShadow: glowBox(col, isErr ? 32 : 22),
+      opacity: pIn,
+      transform: `translate3d(${shake}px, ${lerp(36, 0, pIn)}px, 0) rotateX(10deg)`,
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 32px'
+    });
+
+    const leftGrp = div(box, { position: 'static', display: 'flex', alignItems: 'center', gap: '20px' });
+    div(leftGrp, {
+      position: 'static', minWidth: '48px', height: '48px', borderRadius: '10px',
+      background: `${col}2A`, border: `2px solid ${col}`, color: col,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      font: `900 26px ${EN}`
+    }, String(idx + 1).padStart(2, '0'));
+    div(leftGrp, {
+      position: 'static', font: `800 ${o.fs || 40}px/1.2 ${EN},${ZH}`,
+      color: isErr ? '#FFD4D4' : '#FFFFFF', textShadow: glowText(col, 14)
+    }, text);
+
+    div(box, {
+      position: 'static', padding: '8px 18px', borderRadius: '999px',
+      background: `${col}2E`, border: `2px solid ${col}`,
+      font: `800 26px ${ZH}`, color: col, whiteSpace: 'nowrap'
+    }, badge);
+  });
+  return wrap;
+}
+
+// 5. 极简图标算术等式（适合 2~3 秒辟谣 / 拆账 / 反差收束，如 25万页 = 4页说明 + 1700万行代码）
+// lhs: { num:'25万页', label:'代码展开估算', icon:'doc', col:C.amber }
+// rhsItems: [{ num:'4页', label:'正式数学说明', icon:'doc', col:C.ink }, { num:'1700万行', label:'Lean 代码', icon:'code', col:C.mint }]
+function iconEquation(t, t0, lhs, rhsItems, o = {}) {
+  const dark = Boolean(o.dark);
+  const ink = dark ? '#F3F5F8' : C.ink;
+  const sub = dark ? '#9AA3B2' : C.sub;
+  const cardBg = dark ? 'rgba(24,28,36,.88)' : '#FFFFFF';
+  const opSym = o.op || '=';
+  const joinSym = o.join || '+';
+
+  const ICONS = {
+    doc: c => `<svg width="64" height="76" viewBox="0 0 64 76"><path d="M8 4h34l14 14v54H8z" fill="${c}" opacity=".92"/><path d="M42 4v14h14z" fill="#fff" opacity=".45"/><rect x="16" y="30" width="32" height="5" rx="2" fill="#fff" opacity=".85"/><rect x="16" y="42" width="24" height="5" rx="2" fill="#fff" opacity=".7"/></svg>`,
+    code: c => `<svg width="72" height="72" viewBox="0 0 72 72"><rect x="4" y="8" width="64" height="56" rx="10" fill="${c}" opacity=".92"/><path d="M26 26l-10 10 10 10M46 26l10 10-10 10M39 22l-6 28" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    chip: c => `<svg width="72" height="72" viewBox="0 0 72 72"><rect x="16" y="16" width="40" height="40" rx="8" fill="${c}" opacity=".92"/><rect x="26" y="26" width="20" height="20" rx="3" fill="#fff" opacity=".75"/><path d="M26 6v10M36 6v10M46 6v10M26 56v10M36 56v10M46 56v10M6 26h10M6 36h10M6 46h10M56 26h10M56 36h10M56 46h10" stroke="${c}" stroke-width="4" stroke-linecap="round"/></svg>`,
+    coin: c => `<svg width="72" height="72" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="${c}" opacity=".92"/><text x="36" y="46" text-anchor="middle" font-size="34" font-weight="900" fill="#fff" font-family="sans-serif">$</text></svg>`
+  };
+
+  const renderNode = (parent, item, delay, big) => {
+    const p = eo(pg(t, t0 + delay, 0.3));
+    if (p <= 0) return;
+    const ic = item.col || C.ink;
+    const box = div(parent, {
+      position: 'static', flex: big ? 'none' : '1',
+      width: big ? '680px' : 'auto', minHeight: big ? '260px' : '300px',
+      borderRadius: '22px', background: cardBg,
+      border: `3px solid ${dark ? ic + '88' : 'rgba(28,31,36,.1)'}`,
+      boxShadow: dark ? glowBox(ic, 20) : '0 20px 54px rgba(0,0,0,.1)',
+      display: 'flex', flexDirection: big ? 'row' : 'column',
+      alignItems: 'center', justifyContent: 'center', gap: big ? '34px' : '18px',
+      padding: '30px 36px', opacity: p, transform: `scale(${lerp(0.88, 1, p)})`
+    });
+    const svgFn = ICONS[item.icon] || ICONS.doc;
+    div(box, { position: 'static', lineHeight: 0 }, svgFn(ic));
+    const meta = div(box, { position: 'static', textAlign: big ? 'left' : 'center' });
+    div(meta, { position: 'static', font: `900 ${big ? 76 : 62}px/1.1 ${EN},${ZH}`, color: ic }, item.num);
+    div(meta, { position: 'static', marginTop: '10px', font: `700 30px ${ZH}`, color: sub }, item.label);
+  };
+
+  const container = div(root, {
+    left: '64px', right: '64px', top: (o.top || 340) + 'px',
+    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '34px', zIndex: o.z || 10
+  });
+
+  renderNode(container, lhs, 0, true);
+
+  const pOp = eo(pg(t, t0 + 0.35, 0.22));
+  if (pOp > 0) {
+    div(container, {
+      position: 'static', font: `900 84px/1 ${EN}`, color: ink,
+      opacity: pOp, transform: `scale(${lerp(1.4, 1, pOp)})`
+    }, opSym);
+  }
+
+  const row = div(container, {
+    position: 'static', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '20px'
+  });
+  rhsItems.forEach((it, idx) => {
+    if (idx > 0) {
+      const pJ = eo(pg(t, t0 + 0.5 + idx * 0.25, 0.2));
+      div(row, { position: 'static', font: `900 68px/1 ${EN}`, color: ink, opacity: pJ }, joinSym);
+    }
+    renderNode(row, it, 0.48 + idx * 0.26, false);
+  });
+  return container;
 }
 
 // 账号统一 HUD：右上角角标 + 底部细进度条 + 白字粗描边单行中文字幕
