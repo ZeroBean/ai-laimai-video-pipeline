@@ -55,7 +55,7 @@ def main():
         browser = pw.chromium.launch(
             executable_path=CHROME,
             headless=True,
-            args=["--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files"],
+            args=["--no-sandbox", "--disable-gpu", "--enable-unsafe-swiftshader", "--hide-scrollbars", "--allow-file-access-from-files"],
         )
         page = browser.new_page(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
 

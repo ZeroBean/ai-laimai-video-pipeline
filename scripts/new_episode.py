@@ -44,6 +44,8 @@ def main():
     for f in FILM_SRC.iterdir():
         if f.is_file():
             shutil.copy2(f, ep_dir / "film" / f.name)
+        elif f.is_dir() and f.name == "vendor":
+            shutil.copytree(f, ep_dir / "film" / f.name, dirs_exist_ok=True)
 
     for tool_name in ("build_v1.py", "patch.py"):
         tp = ep_dir / "tools" / tool_name

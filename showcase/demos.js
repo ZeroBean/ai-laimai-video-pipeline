@@ -434,48 +434,42 @@ stampT(t, t0 + 1.25, 580, 440, '机器验过', C.gr, { rot: -10, fs: 54 });`,
     },
     {
       id: 'M11',
-      name: '3D 体素爆破 → 代码海绿波',
+      name: '3D 体素爆破 → Claude 小人 + 代码海',
       en: 'sceneCodeHighway3D',
       dur: 6.0,
-      heroT: 4.9,
+      heroT: 4.85,
       tags: ['3D', '原理', '暗底'],
       styles: ['⑤ 深色状态色', '⑪ 场景接力'],
-      when: '开场黄金 15 秒用“单主体一镜到底”把旧难题击碎→聚合成 AI 核心→铺开千万级代码/数据海，并由绿色验证波席卷点亮。',
-      avoid: '文案必须自带「核心符号 + 打破动词 + 巨大数量级」；绝不加卡通小人，用几何棱柱核保持硬核质感。',
-      prompt: '该镜头使用动效样例 M11（3D 体素爆破→代码海绿波，调用 kit3d.js 的 sceneCodeHighway3D）：纯黑网格虚空里 3D 体素符号被橙色能量击碎后聚合成 AI 核心，升起翠绿校验盒并展开代码海，绿光扫描波向外拉远。',
-      code: `sceneCodeHighway3D(t, t0, {
-  colAI: C.amber,
-  colVer: C.mint,
-  mask: ZETA_MASK // 可自定义任意 2D 字符点阵掩码
-});`,
+      when: '开场黄金 15 秒一镜到底（Three.js + UnrealBloomPass）：体素难题被橙色流星击碎 → 反向聚合成 Claude 3D 像素小人 → 跳上翠绿 Lean 盒 → 1600 实例代码海绿波扫描拉远。',
+      avoid: '文案必须自带「核心符号 + 打破动词 + 巨大数量级」；渲染时需开启浏览器 WebGL（render.py 已内置支持）。',
+      prompt: '该镜头使用动效样例 M11（Three.js + UnrealBloomPass 3D 体素爆破→Claude 像素小人→代码海绿波，调用 kit3d.js 的 sceneCodeHighway3D）：HDR 过曝辉光 + 金属网格地面反光 + 1600 实例代码海绿波扫描拉远。',
+      code: `sceneCodeHighway3D(t, t0);
+// 内部已封装 Three.js + ACES 色调映射 + UnrealBloomPass HDR 辉光 + Claude 像素小人 + 1600 实例代码海`,
       render(t) {
-        sceneCodeHighway3D(t, 0.0, { colAI: C.amber, colVer: C.mint });
-        const msg = t < 1.7 ? '卡了 167 年的难题，' + OR('黎曼猜想') + '，'
-          : (t < 3.2 ? '突然被 ' + OR('AI') + ' 击穿并接管推导，'
-          : '直接转化成 ' + GN('1700 万行校验代码') + '。');
+        sceneCodeHighway3D(t, 0.0);
+        const msg = t < 1.65 ? '卡了 167 年的难题，' + OR('黎曼猜想') + '，'
+          : (t < 3.4 ? '突然被 ' + OR('Claude') + ' 击穿并接管推导，'
+          : '直接转化成 ' + GN('1700 万行 Lean 代码') + '。');
         caption(msg);
         hud(cl(t / 6.0));
       }
     },
     {
       id: 'M12',
-      name: '3D 冲击波 → 摩天纸塔拉远',
+      name: '3D 冲击波 → 纸片涡流与摩天纸塔',
       en: 'scenePaperTower3D',
       dur: 4.6,
-      heroT: 3.1,
+      heroT: 3.15,
       tags: ['3D', '反差辟谣', '暗底'],
       styles: ['⑤ 深色状态色', '⑪ 场景接力'],
-      when: '紧接 M11 承接第二次数量级跃迁（如 25 万页 / 百亿参数 / 巨额账单），用百米尺度拉远制造震撼压迫感，随后黑白硬切进 M02 桌台新闻铁证。',
+      when: '紧接 M11 承接第二次数量级跃迁（25 万页 / 巨量数据）：白色冲击波炸出 240 张受光弯曲 3D 纸页，拔起带叠页横纹的摩天纸塔（塔尖站着 Lean 绿盒与 Claude 小人），随后黑白硬切 M02 桌台新闻。',
       avoid: '单次停留 ≤5s，结尾务必接亮底真实原件（如 M02）形成强烈明暗硬切反差。',
-      prompt: '该镜头使用动效样例 M12（3D 冲击波→摩天纸塔拉远，调用 kit3d.js 的 scenePaperTower3D）：校验盒爆出白色冲击波，3D 纸片涡流上升并拔起摩天白纸塔，摄像机从近景拉到百米大远景再推回塔尖，随后硬切亮底新闻证据。',
-      code: `scenePaperTower3D(t, t0, {
-  colAI: C.amber,
-  colVer: C.mint
-});
+      prompt: '该镜头使用动效样例 M12（Three.js + UnrealBloomPass 3D 冲击波→弯曲纸页涡流→摩天叠纸塔拉远，调用 kit3d.js 的 scenePaperTower3D）：塔尖带 Lean 绿盒与 Claude 小人，结尾黑白硬切亮底新闻证据。',
+      code: `scenePaperTower3D(t, t0);
 // 紧接下一镜用 M02 evidenceDrop(t, ...) 做极黑→极亮硬切`,
       render(t) {
-        scenePaperTower3D(t, 0.0, { colAI: C.amber, colVer: C.mint });
-        const msg = t < 1.4 ? '把这些代码全部展开成文字，'
+        scenePaperTower3D(t, 0.0);
+        const msg = t < 1.3 ? '把这些代码全部展开成文字，'
           : '足足堆出了 ' + OR('二十五万多页') + '。';
         caption(msg);
         hud(cl(t / 4.6));

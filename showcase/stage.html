@@ -18,6 +18,14 @@
 <body>
 <div id="wrap"></div>
 <script src="../templates/episode/film/kit.js"></script>
+<script src="../templates/episode/film/vendor/three/three.min.js"></script>
+<script src="../templates/episode/film/vendor/three/CopyShader.js"></script>
+<script src="../templates/episode/film/vendor/three/LuminosityHighPassShader.js"></script>
+<script src="../templates/episode/film/vendor/three/Pass.js"></script>
+<script src="../templates/episode/film/vendor/three/ShaderPass.js"></script>
+<script src="../templates/episode/film/vendor/three/RenderPass.js"></script>
+<script src="../templates/episode/film/vendor/three/EffectComposer.js"></script>
+<script src="../templates/episode/film/vendor/three/UnrealBloomPass.js"></script>
 <script src="../templates/episode/film/kit3d.js"></script>
 <script src="demos.js"></script>
 <script>
@@ -26,6 +34,7 @@
   const id = qs.get('id') || 'M01';
   const report = qs.get('report') === '1';
   const autoplay = qs.get('autoplay') === '1';
+  const tParam = qs.get('t');
   const demo = (window.MOTION_DEMOS || []).find(d => d.id === id) || window.MOTION_DEMOS[0];
   const wrap = document.getElementById('wrap');
 
@@ -38,7 +47,7 @@
 
   let playing = autoplay;
   let speed = 1.0;
-  let curT = autoplay ? 0 : demo.heroT;
+  let curT = tParam !== null ? parseFloat(tParam) : (autoplay ? 0 : demo.heroT);
   let lastTs = 0;
 
   function draw(t) {
