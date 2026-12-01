@@ -361,8 +361,8 @@ function evidenceDrop(t, items, o = {}) {
     });
     if (it.label) {
       div(card, {
-        left: '20px', top: '20px', padding: '7px 16px', borderRadius: '8px',
-        background: 'rgba(20,23,28,.82)', font: `700 24px ${ZH}`, color: '#FFFFFF', zIndex: 5
+        right: '20px', bottom: '20px', padding: '7px 16px', borderRadius: '8px',
+        background: 'rgba(20,23,28,.86)', font: `700 24px ${ZH}`, color: '#FFFFFF', zIndex: 5
       }, it.label);
     }
   });

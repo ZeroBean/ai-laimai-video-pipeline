@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI来龙去脉 · 动效渲染舞台</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #0E1014;
+  }
+  #wrap {
+    position: relative; width: 1080px; height: 1920px;
+    overflow: hidden; transform-origin: 0 0;
+  }
+</style>
+</head>
+<body>
+<div id="wrap"></div>
+<script src="../templates/episode/film/kit.js"></script>
+<script src="demos.js"></script>
+<script>
+(function () {
+  const qs = new URLSearchParams(location.search);
+  const id = qs.get('id') || 'M01';
+  const report = qs.get('report') === '1';
+  const autoplay = qs.get('autoplay') === '1';
+  const demo = (window.MOTION_DEMOS || []).find(d => d.id === id) || window.MOTION_DEMOS[0];
+  const wrap = document.getElementById('wrap');
+
+  function fit() {
+    const s = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    wrap.style.transform = `scale(${s})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  let playing = autoplay;
+  let speed = 1.0;
+  let curT = autoplay ? 0 : demo.heroT;
+  let lastTs = 0;
+
+  function draw(t) {
+    curT = Math.max(0, Math.min(demo.dur, t));
+    try {
+      demo.render(curT);
+    } catch (e) {
+      wrap.innerHTML = `<div style="padding:80px;color:#FF6B6B;font:700 38px sans-serif">渲染异常: ${String(e)}</div>`;
+    }
+    if (report && window.parent !== window) {
+      window.parent.postMessage({ type: 'time', id: demo.id, t: curT, dur: demo.dur }, '*');
+    }
+  }
+
+  function loop(ts) {
+    if (!playing) return;
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.08, (ts - lastTs) / 1000) * speed;
+    lastTs = ts;
+    let next = curT + dt;
+    if (next > demo.dur + 0.45) next = 0;
+    draw(Math.min(next, demo.dur));
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('message', ev => {
+    const m = ev.data || {};
+    if (m.type === 'play') {
+      if (m.reset) curT = 0;
+      if (typeof m.speed === 'number') speed = m.speed;
+      if (!playing) {
+        playing = true;
+        lastTs = 0;
+        requestAnimationFrame(loop);
+      }
+    } else if (m.type === 'pause') {
+      playing = false;
+      if (typeof m.t === 'number') draw(m.t);
+      else if (!m.keep) draw(demo.heroT);
+    } else if (m.type === 'seek' && typeof m.t === 'number') {
+      draw(m.t);
+    } else if (m.type === 'speed' && typeof m.speed === 'number') {
+      speed = m.speed;
+    }
+  });
+
+  draw(curT);
+  if (playing) requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI来龙去脉 · 动效样例库（人工选型参考）</title>
+<style>
+  :root {
+    --bg: #0B0D12;
+    --panel: #131720;
+    --panel2: #1A202C;
+    --border: rgba(255,255,255,.09);
+    --border-hi: rgba(255,122,51,.55);
+    --text: #F1F5F9;
+    --sub: #94A3B8;
+    --dim: #64748B;
+    --amber: #FF7A33;
+    --mint: #2AF598;
+    --radius: 16px;
+    --font: 'Noto Sans CJK SC','Source Han Sans SC','PingFang SC','Microsoft YaHei UI',system-ui,sans-serif;
+    --mono: ui-monospace,'SFMono-Regular','Cascadia Code','JetBrains Mono',Consolas,monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: var(--bg); color: var(--text); font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(11,13,18,.88); backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .head-inner {
+    max-width: 1440px; margin: 0 auto; padding: 18px 28px 14px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .head-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand {
+    display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+  }
+  .brand h1 {
+    margin: 0; font-size: 22px; font-weight: 900; letter-spacing: .5px;
+    background: linear-gradient(90deg, #FFFFFF 0%, #CBD5E1 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .badge {
+    font-size: 12px; font-weight: 700; color: var(--mint);
+    background: rgba(42,245,152,.1); border: 1px solid rgba(42,245,152,.3);
+    padding: 3px 10px; border-radius: 999px;
+  }
+  .head-actions {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .search {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 14px; border-radius: 10px; font-size: 14px; width: 250px; outline: none;
+    transition: border-color .15s;
+  }
+  .search:focus { border-color: var(--amber); }
+  .btn {
+    cursor: pointer; border: 1px solid var(--border); background: var(--panel2);
+    color: var(--text); padding: 8px 14px; border-radius: 10px; font-size: 13px;
+    font-weight: 700; font-family: inherit; transition: all .15s; display: inline-flex;
+    align-items: center; gap: 6px;
+  }
+  .btn:hover { border-color: rgba(255,255,255,.26); background: #222938; }
+  .btn.primary {
+    background: var(--amber); color: #111317; border-color: var(--amber);
+  }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.active {
+    background: rgba(42,245,152,.15); color: var(--mint); border-color: rgba(42,245,152,.5);
+  }
+
+  /* Filter Pills */
+  .filters {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .pill {
+    cursor: pointer; font-size: 12px; font-weight: 700; color: var(--sub);
+    background: var(--panel); border: 1px solid var(--border);
+    padding: 5px 12px; border-radius: 999px; transition: all .15s;
+  }
+  .pill:hover { color: var(--text); border-color: rgba(255,255,255,.22); }
+  .pill.on { background: var(--amber); color: #111317; border-color: var(--amber); }
+  .tip-right {
+    margin-left: auto; font-size: 12px; color: var(--dim);
+  }
+
+  /* Grid */
+  main {
+    max-width: 1440px; margin: 0 auto; padding: 26px 28px 64px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 22px;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    display: flex; flex-direction: column;
+    transition: transform .18s, border-color .18s, box-shadow .18s;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: var(--border-hi);
+    box-shadow: 0 18px 44px rgba(0,0,0,.45);
+  }
+
+  /* 9:16 Live Stage Box */
+  .stage-box {
+    position: relative; width: 100%; aspect-ratio: 9 / 16;
+    max-height: 440px; background: #0E1014; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; border-bottom: 1px solid var(--border);
+  }
+  .stage-frame-wrap {
+    height: 100%; aspect-ratio: 9 / 16; position: relative; overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.08);
+  }
+  .stage-frame-wrap iframe {
+    width: 100%; height: 100%; border: 0; display: block; pointer-events: none;
+  }
+  .id-chip {
+    position: absolute; left: 12px; top: 12px; z-index: 5;
+    font: 900 13px var(--mono); color: #111317; background: var(--amber);
+    padding: 3px 9px; border-radius: 7px; letter-spacing: .5px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.35);
+  }
+  .dur-chip {
+    position: absolute; right: 12px; top: 12px; z-index: 5;
+    font: 700 12px var(--mono); color: #E2E8F0;
+    background: rgba(11,13,18,.78); border: 1px solid rgba(255,255,255,.14);
+    padding: 3px 8px; border-radius: 7px;
+  }
+  .play-hint {
+    position: absolute; right: 12px; bottom: 10px; z-index: 5;
+    font-size: 11px; font-weight: 700; color: #CBD5E1;
+    background: rgba(11,13,18,.72); padding: 3px 8px; border-radius: 6px;
+    transition: opacity .15s;
+  }
+  .card.playing .play-hint {
+    color: var(--mint); border: 1px solid rgba(42,245,152,.35);
+  }
+
+  /* Card Body */
+  .card-body {
+    padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 10px; flex: 1;
+  }
+  .card-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  }
+  .card-title { margin: 0; font-size: 16px; font-weight: 800; color: #FFFFFF; }
+  .card-fn { font: 600 11px var(--mono); color: var(--dim); }
+  .meta-line {
+    font-size: 12.5px; line-height: 1.5; color: var(--sub); margin: 0;
+  }
+  .meta-line b { color: #E2E8F0; font-weight: 700; }
+  .meta-line.warn b { color: #FCA5A5; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    font-size: 11px; font-weight: 700; color: #CBD5E1;
+    background: rgba(255,255,255,.06); padding: 2px 8px; border-radius: 6px;
+  }
+  .tag.style { color: #93C5FD; background: rgba(59,130,246,.12); }
+
+  .card-foot {
+    margin-top: auto; padding-top: 6px; display: flex; gap: 8px;
+  }
+  .card-foot .btn { flex: 1; justify-content: center; padding: 8px 10px; font-size: 12.5px; }
+
+  /* Modal Inspector */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(4,6,10,.82); backdrop-filter: blur(10px);
+    display: none; align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 1040px; max-height: 92vh; overflow: auto;
+    background: var(--panel); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 20px; padding: 22px; display: grid;
+    grid-template-columns: 360px 1fr; gap: 24px;
+    box-shadow: 0 30px 90px rgba(0,0,0,.65);
+  }
+  @media (max-width: 840px) {
+    .modal { grid-template-columns: 1fr; }
+  }
+  .m-stage-col { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  .m-stage {
+    width: 342px; height: 608px; border-radius: 14px; overflow: hidden;
+    background: #000; border: 1px solid rgba(255,255,255,.14);
+  }
+  .m-stage iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .scrubber {
+    width: 342px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .scrubber input[type=range] {
+    width: 100%; accent-color: var(--amber); cursor: pointer;
+  }
+  .scrub-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .time-lbl { font: 700 12px var(--mono); color: var(--sub); }
+
+  .m-info { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .m-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .m-top h2 { margin: 0; font-size: 22px; font-weight: 900; }
+  .m-close {
+    cursor: pointer; background: var(--panel2); border: 1px solid var(--border);
+    color: var(--text); width: 34px; height: 34px; border-radius: 10px; font-size: 18px;
+  }
+  .block-lbl { font-size: 12px; font-weight: 800; color: var(--sub); letter-spacing: .6px; margin-bottom: 6px; }
+  .prompt-box, .code-box {
+    background: #0B0E14; border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; font-size: 13px; line-height: 1.6; color: #E2E8F0;
+    margin: 0; white-space: pre-wrap; word-break: break-word;
+  }
+  .code-box { font-family: var(--mono); font-size: 12.5px; color: #A5F3FC; overflow-x: auto; }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+    background: var(--mint); color: #0B0D12; font-weight: 800; font-size: 13.5px;
+    padding: 10px 20px; border-radius: 999px; opacity: 0; pointer-events: none;
+    transition: all .22s; z-index: 200; box-shadow: 0 12px 32px rgba(0,0,0,.45);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .empty {
+    text-align: center; padding: 80px 20px; color: var(--sub); font-size: 15px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-inner">
+    <div class="head-top">
+      <div class="brand">
+        <h1>AI来龙去脉 · 动效样例库</h1>
+        <span class="badge" id="statBadge">10 个可复用动效 · 1080×1920 竖屏 · 直跑 kit.js</span>
+      </div>
+      <div class="head-actions">
+        <input id="searchInput" class="search" type="search" placeholder="搜索编号 / 名称 / 场景（如 举证、M01）">
+        <button id="toggleAllBtn" class="btn">▶ 全部播放</button>
+      </div>
+    </div>
+    <div class="filters" id="filterBar"></div>
+  </div>
+</header>
+
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="emptyState" style="display:none">没有匹配的动效样例，换个关键词或标签试试。</div>
+</main>
+
+<!-- 大图调试与代码查看弹窗 -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="m-stage-col">
+      <div class="m-stage"><iframe id="mFrame" title="动效大图预览"></iframe></div>
+      <div class="scrubber">
+        <input id="mRange" type="range" min="0" max="4" step="0.02" value="0">
+        <div class="scrub-row">
+          <div style="display:flex;gap:6px">
+            <button id="mPlayBtn" class="btn primary">⏸ 暂停</button>
+            <button id="mSpeedBtn" class="btn">1.0x</button>
+          </div>
+          <span class="time-lbl" id="mTimeLbl">0.00s / 0.00s</span>
+        </div>
+      </div>
+    </div>
+    <div class="m-info">
+      <div class="m-top">
+        <div>
+          <span class="id-chip" id="mId" style="position:static;display:inline-block;margin-bottom:8px">M01</span>
+          <h2 id="mTitle">动效标题</h2>
+        </div>
+        <button class="m-close" id="mClose" title="关闭">×</button>
+      </div>
+      <div class="tags" id="mTags"></div>
+      <p class="meta-line" id="mWhen"></p>
+      <p class="meta-line warn" id="mAvoid"></p>
+      <div>
+        <div class="block-lbl">给 Agent / 分镜表用的暗号（直接复制）</div>
+        <pre class="prompt-box" id="mPrompt"></pre>
+        <div style="margin-top:8px"><button class="btn primary" id="mCopyPrompt">📋 复制分镜暗号</button></div>
+      </div>
+      <div>
+        <div class="block-lbl">kit.js 调用示例</div>
+        <pre class="code-box" id="mCode"></pre>
+        <div style="margin-top:8px"><button class="btn" id="mCopyCode">📄 复制调用代码</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制到剪贴板</div>
+
+<script src="demos.js"></script>
+<script>
+(function () {
+  const DEMOS = window.MOTION_DEMOS || [];
+  const ALL_TAGS = ['全部', '原理', '举证', '反差辟谣', '转折强调', '时间线', '人物事件', '暗底', '亮底'];
+  let activeTag = '全部';
+  let query = '';
+  let allPlaying = false;
+
+  const grid = document.getElementById('grid');
+  const emptyState = document.getElementById('emptyState');
+  const filterBar = document.getElementById('filterBar');
+  const searchInput = document.getElementById('searchInput');
+  const toggleAllBtn = document.getElementById('toggleAllBtn');
+  const statBadge = document.getElementById('statBadge');
+  const toastEl = document.getElementById('toast');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+
+  async function copyText(text, okMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    showToast(okMsg || '已复制到剪贴板');
+  }
+
+  function renderFilters() {
+    filterBar.innerHTML = '';
+    ALL_TAGS.forEach(tag => {
+      const b = document.createElement('button');
+      b.className = 'pill' + (tag === activeTag ? ' on' : '');
+      b.textContent = tag;
+      b.onclick = () => { activeTag = tag; renderFilters(); renderGrid(); };
+      filterBar.appendChild(b);
+    });
+    const tip = document.createElement('span');
+    tip.className = 'tip-right';
+    tip.textContent = '悬停卡片播放 · 点击画面放大拖动时间轴';
+    filterBar.appendChild(tip);
+  }
+
+  function filteredDemos() {
+    const q = query.trim().toLowerCase();
+    return DEMOS.filter(d => {
+      if (activeTag !== '全部' && !d.tags.includes(activeTag)) return false;
+      if (!q) return true;
+      const hay = [d.id, d.name, d.en, d.when, d.avoid, ...d.tags, ...d.styles].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  function postToCard(card, msg) {
+    const fr = card.querySelector('iframe');
+    if (fr && fr.contentWindow) fr.contentWindow.postMessage(msg, '*');
+  }
+
+  function renderGrid() {
+    const list = filteredDemos();
+    statBadge.textContent = `${list.length} / ${DEMOS.length} 个可复用动效 · 1080×1920 竖屏 · 直跑 kit.js`;
+    grid.innerHTML = '';
+    emptyState.style.display = list.length ? 'none' : 'block';
+
+    list.forEach(d => {
+      const card = document.createElement('article');
+      card.className = 'card' + (allPlaying ? ' playing' : '');
+      card.dataset.id = d.id;
+
+      card.innerHTML = `
+        <div class="stage-box">
+          <span class="id-chip">${d.id}</span>
+          <span class="dur-chip">${d.dur.toFixed(1)}s</span>
+          <span class="play-hint">${allPlaying ? '● 播放中' : '悬停播放'}</span>
+          <div class="stage-frame-wrap">
+            <iframe src="stage.html?id=${encodeURIComponent(d.id)}${allPlaying ? '&autoplay=1' : ''}" loading="lazy" title="${d.id} ${d.name}"></iframe>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="card-head">
+            <h3 class="card-title">${d.name}</h3>
+            <span class="card-fn">${d.en}</span>
+          </div>
+          <div class="tags">
+            ${d.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+            ${d.styles.slice(0, 2).map(s => `<span class="tag style">${s}</span>`).join('')}
+          </div>
+          <p class="meta-line"><b>适用：</b>${d.when}</p>
+          <p class="meta-line warn"><b>注意：</b>${d.avoid}</p>
+          <div class="card-foot">
+            <button class="btn primary js-copy">📋 复制暗号</button>
+            <button class="btn js-open">🔍 放大 / 代码</button>
+          </div>
+        </div>
+      `;
+
+      const stageBox = card.querySelector('.stage-box');
+      const hint = card.querySelector('.play-hint');
+      stageBox.addEventListener('mouseenter', () => {
+        if (!allPlaying) {
+          card.classList.add('playing');
+          hint.textContent = '● 播放中';
+          postToCard(card, { type: 'play', reset: true });
+        }
+      });
+      stageBox.addEventListener('mouseleave', () => {
+        if (!allPlaying) {
+          card.classList.remove('playing');
+          hint.textContent = '悬停播放';
+          postToCard(card, { type: 'pause' });
+        }
+      });
+      stageBox.addEventListener('click', () => openModal(d));
+      card.querySelector('.js-open').addEventListener('click', () => openModal(d));
+      card.querySelector('.js-copy').addEventListener('click', () => copyText(d.prompt, `已复制 ${d.id} 分镜暗号`));
+
+      grid.appendChild(card);
+    });
+  }
+
+  toggleAllBtn.addEventListener('click', () => {
+    allPlaying = !allPlaying;
+    toggleAllBtn.classList.toggle('active', allPlaying);
+    toggleAllBtn.textContent = allPlaying ? '⏸ 全部暂停' : '▶ 全部播放';
+    grid.querySelectorAll('.card').forEach(card => {
+      card.classList.toggle('playing', allPlaying);
+      const hint = card.querySelector('.play-hint');
+      if (hint) hint.textContent = allPlaying ? '● 播放中' : '悬停播放';
+      postToCard(card, allPlaying ? { type: 'play', reset: true } : { type: 'pause' });
+    });
+  });
+
+  searchInput.addEventListener('input', e => {
+    query = e.target.value;
+    renderGrid();
+  });
+
+  /* Modal Inspector */
+  const modalBg = document.getElementById('modalBg');
+  const mFrame = document.getElementById('mFrame');
+  const mRange = document.getElementById('mRange');
+  const mPlayBtn = document.getElementById('mPlayBtn');
+  const mSpeedBtn = document.getElementById('mSpeedBtn');
+  const mTimeLbl = document.getElementById('mTimeLbl');
+  let curDemo = null, mPlaying = true, mSpeed = 1.0;
+
+  function openModal(d) {
+    curDemo = d;
+    mPlaying = true;
+    mSpeed = 1.0;
+    document.getElementById('mId').textContent = d.id;
+    document.getElementById('mTitle').textContent = `${d.name} (${d.en})`;
+    document.getElementById('mTags').innerHTML =
+      d.tags.map(t => `<span class="tag">${t}</span>`).join('') +
+      d.styles.map(s => `<span class="tag style">${s}</span>`).join('');
+    document.getElementById('mWhen').innerHTML = `<b>适用场景：</b>${d.when}`;
+    document.getElementById('mAvoid').innerHTML = `<b>使用红线：</b>${d.avoid}`;
+    document.getElementById('mPrompt').textContent = d.prompt;
+    document.getElementById('mCode').textContent = d.code;
+    mRange.max = String(d.dur);
+    mRange.value = '0';
+    mPlayBtn.textContent = '⏸ 暂停';
+    mSpeedBtn.textContent = '1.0x';
+    mTimeLbl.textContent = `0.00s / ${d.dur.toFixed(2)}s`;
+    mFrame.src = `stage.html?id=${encodeURIComponent(d.id)}&autoplay=1&report=1`;
+    modalBg.classList.add('open');
+  }
+
+  function closeModal() {
+    modalBg.classList.remove('open');
+    mFrame.src = 'about:blank';
+    curDemo = null;
+  }
+
+  document.getElementById('mClose').onclick = closeModal;
+  modalBg.addEventListener('click', e => { if (e.target === modalBg) closeModal(); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && curDemo) closeModal(); });
+
+  mPlayBtn.onclick = () => {
+    if (!curDemo || !mFrame.contentWindow) return;
+    mPlaying = !mPlaying;
+    mPlayBtn.textContent = mPlaying ? '⏸ 暂停' : '▶ 播放';
+    mFrame.contentWindow.postMessage(mPlaying ? { type: 'play', speed: mSpeed } : { type: 'pause', keep: true }, '*');
+  };
+  mSpeedBtn.onclick = () => {
+    if (!curDemo || !mFrame.contentWindow) return;
+    mSpeed = mSpeed === 1.0 ? 0.5 : (mSpeed === 0.5 ? 1.5 : 1.0);
+    mSpeedBtn.textContent = mSpeed.toFixed(1) + 'x';
+    mFrame.contentWindow.postMessage({ type: 'speed', speed: mSpeed }, '*');
+  };
+  mRange.addEventListener('input', e => {
+    if (!curDemo || !mFrame.contentWindow) return;
+    const t = parseFloat(e.target.value);
+    mPlaying = false;
+    mPlayBtn.textContent = '▶ 播放';
+    mFrame.contentWindow.postMessage({ type: 'pause', t }, '*');
+    mTimeLbl.textContent = `${t.toFixed(2)}s / ${curDemo.dur.toFixed(2)}s`;
+  });
+
+  window.addEventListener('message', ev => {
+    const m = ev.data || {};
+    if (m.type === 'time' && curDemo && m.id === curDemo.id) {
+      mRange.value = String(m.t);
+      mTimeLbl.textContent = `${m.t.toFixed(2)}s / ${m.dur.toFixed(2)}s`;
+    }
+  });
+
+  document.getElementById('mCopyPrompt').onclick = () => curDemo && copyText(curDemo.prompt, `已复制 ${curDemo.id} 分镜暗号`);
+  document.getElementById('mCopyCode').onclick = () => curDemo && copyText(curDemo.code, `已复制 ${curDemo.id} 调用代码`);
+
+  renderFilters();
+  renderGrid();
+})();
+</script>
+</body>
+</html>

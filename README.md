@@ -6,7 +6,7 @@
 
 不露脸 · 只有配音 · 真实素材 + 信息图 · 不用 AI 生成图 · 任意 AI Agent 可跑
 
-[快速开始](#快速开始) · [风格库](docs/07_风格库.md) · [案例成片](../../releases/tag/cases-v1) · [完整范例](examples/ep28_distill_shicong/)
+[快速开始](#快速开始) · [风格库](docs/07_风格库.md) · [动效样例库](showcase/index.html) · [案例成片](../../releases/tag/cases-v1) · [完整范例](examples/ep28_distill_shicong/)
 
 ![风格总览](docs/styles/风格总览.jpg)
 
