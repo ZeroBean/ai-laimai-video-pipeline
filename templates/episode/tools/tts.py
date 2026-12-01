@@ -13,6 +13,8 @@
   python tools/tts.py --engine onecore      # 指定配音引擎并重配缺失句
   python tools/tts.py --force               # 全部强制重配
 """
+from __future__ import annotations
+
 import argparse
 import asyncio
 import json
@@ -76,24 +78,34 @@ async def _edge_synth(text: str, raw_mp3: str, wb_json: str):
 
 
 def _onecore_synth(text: str, raw_wav: str):
-    ps_code = f"""
+    if sys.platform != "win32":
+        raise RuntimeError("onecore 本地语音引擎仅支持 Windows 平台")
+    ps_code = r"""
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 [Windows.Media.SpeechSynthesis.SpeechSynthesizer, Windows.Media.SpeechSynthesis, ContentType = WindowsRuntime] | Out-Null
-$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {{
-    $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' }})[0]
-function Await($op, [type]$t) {{ $task = $asTaskGeneric.MakeGenericMethod($t).Invoke($null, @($op)); $task.Wait(-1) | Out-Null; $task.Result }}
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+    $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+function Await($op, [type]$t) { $task = $asTaskGeneric.MakeGenericMethod($t).Invoke($null, @($op)); $task.Wait(-1) | Out-Null; $task.Result }
 $synth = New-Object Windows.Media.SpeechSynthesis.SpeechSynthesizer
-$v = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices | Where-Object {{ $_.DisplayName -match '{ONECORE_SPK}' -or $_.Language -match 'zh' }} | Select-Object -First 1
-if ($v) {{ $synth.Voice = $v }}
-$escaped = [System.Security.SecurityElement]::Escape({json.dumps(text, ensure_ascii=False)})
-$ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='zh-CN'><prosody rate='{ONECORE_RATE}'>$escaped</prosody></speak>"
+$v = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices | Where-Object { $_.DisplayName -match $env:TTS_SPK -or $_.Language -match 'zh' } | Select-Object -First 1
+if ($v) { $synth.Voice = $v }
+$escaped = [System.Security.SecurityElement]::Escape($env:TTS_TEXT)
+$rateEsc = [System.Security.SecurityElement]::Escape($env:TTS_RATE)
+$ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='zh-CN'><prosody rate='$rateEsc'>$escaped</prosody></speak>"
 $stream = Await ($synth.SynthesizeSsmlToStreamAsync($ssml)) ([Windows.Media.SpeechSynthesis.SpeechSynthesisStream])
-$fs = [System.IO.File]::Create({json.dumps(str(Path(raw_wav).resolve()), ensure_ascii=False)})
+$fs = [System.IO.File]::Create($env:TTS_OUT)
 $src = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
 $src.CopyTo($fs); $fs.Close(); $src.Close()
 """
-    subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_code], check=True)
+    env = os.environ.copy()
+    env.update({
+        "TTS_TEXT": text,
+        "TTS_OUT": str(Path(raw_wav).resolve()),
+        "TTS_SPK": ONECORE_SPK,
+        "TTS_RATE": ONECORE_RATE,
+    })
+    subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_code], env=env, check=True)
 
 
 def _trim_silence(raw_audio: str, out_mp3: str) -> float:
@@ -124,7 +136,10 @@ def synth_one(n: int, text: str, engine: str) -> tuple[str, str]:
     wb_path = Path(f"tts/{n:02d}.edge_words.json")
     wb_path.unlink(missing_ok=True)
 
-    order = [engine] if engine != "auto" else (["doubao", "edge", "onecore"] if os.environ.get("DOUBAO_SPEECH_KEY") else ["edge", "onecore"])
+    if engine != "auto":
+        order = [engine]
+    else:
+        order = (["doubao"] if os.environ.get("DOUBAO_SPEECH_KEY") else []) + ["edge"] + (["onecore"] if sys.platform == "win32" else [])
     last_err = None
     for eng in order:
         try:

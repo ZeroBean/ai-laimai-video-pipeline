@@ -4,6 +4,8 @@
   - tts/timeline.json
   - film/timeline.js （导出 TL, TOTAL, SN(n), S(n), E(n), T0(n,k), CE(n,k), AT(n,'词')）
 """
+from __future__ import annotations
+
 import difflib
 import json
 import os
@@ -58,21 +60,34 @@ def parts(s: str) -> list[list[str]]:
     return out
 
 
+def _tokenize_atomic(seg: str) -> list[str]:
+    """将文本按不可拆分的原子块切分：优先保护 SAY 词条、{tag|词} 标记、英文/数字词，防止硬切劈断词汇。"""
+    pats = [re.escape(a) for a, _ in sorted(SAY, key=lambda x: len(x[0]), reverse=True) if a]
+    pats += [r"\{[cpyog]\|.*?\}", r"[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*", r"."]
+    return re.findall("|".join(pats), seg)
+
+
 def auto_split_screens(text: str, max_chars: int = 14) -> list[str]:
-    """当 SC 未配置某句时，按逗号/分号/冒号/句号自动切成 ≤14 字的字幕屏。"""
+    """当 SC 未配置某句时，按逗号/分号/冒号/句号自动切成 ≤14 字的字幕屏（不拆分英文词与 SAY 词条）。"""
     segs = re.split(r"(?<=[，,；;：:。！？!?…])", text)
     segs = [x.strip() for x in segs if x.strip()]
     merged: list[str] = []
     for seg in segs:
         if merged and len(clean(plain(merged[-1] + seg))) <= max_chars and not re.search(r"[。！？!?]$", merged[-1]):
             merged[-1] += seg
-        else:
-            # 若单段仍超长，按约一半位置软切
-            while len(clean(plain(seg))) > max_chars + 2:
-                cut = max_chars
-                merged.append(seg[:cut])
-                seg = seg[cut:]
+        elif len(clean(plain(seg))) <= max_chars + 2:
             merged.append(seg)
+        else:
+            # 按原子词块累积切分，避免截断英文词或 SAY 替换词
+            cur = ""
+            for tk in _tokenize_atomic(seg):
+                if cur and len(clean(plain(cur + tk))) > max_chars:
+                    merged.append(cur.strip())
+                    cur = tk.lstrip()
+                else:
+                    cur += tk
+            if cur.strip():
+                merged.append(cur.strip())
     return merged or [text]
 
 

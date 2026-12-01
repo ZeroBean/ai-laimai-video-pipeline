@@ -1,4 +1,6 @@
 """5 秒跨平台冒烟自检：验证 Python 3.10+ 依赖、FFmpeg、系统 Chrome/Edge/Chromium 无头 1080x1920 渲染与配音配置。"""
+from __future__ import annotations
+
 import importlib
 import os
 import shutil
@@ -20,10 +22,8 @@ REQUIRED_MODS = [
     "pypinyin",
     "PIL",
     "numpy",
-    "requests",
     "edge_tts",
     "faster_whisper",
-    "websockets",
 ]
 
 

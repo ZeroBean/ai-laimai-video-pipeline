@@ -49,8 +49,17 @@ def main():
     for a, b in segs:
         print(f"  闷段: {a / fps:.1f}s – {(b + win) / fps:.1f}s  最小变化 {M[a:b + 1].min():.2f}")
     print("DULL_SEGS", len(segs))
-    curve = " ".join(f"{s}:{M[s * fps:(s + 1) * fps].min():.1f}" for s in range(int((n - win) / fps)))
+    secs = [(s, float(M[s * fps:(s + 1) * fps].min())) for s in range(int((n - win) / fps))]
+    curve = " ".join(f"{s}:{v:.1f}" for s, v in secs)
     print("每秒最小 2 秒窗口变化:", curve)
+    lowest: list[tuple[int, float]] = []
+    for s, v in sorted(secs, key=lambda x: x[1]):
+        if all(abs(s - ps) >= 2 for ps, _ in lowest):
+            lowest.append((s, v))
+        if len(lowest) >= 3:
+            break
+    if lowest:
+        print("最低运动量复核 Top 3:", ", ".join(f"{s}s–{s + 2}s({v:.2f})" for s, v in lowest))
 
 
 if __name__ == "__main__":

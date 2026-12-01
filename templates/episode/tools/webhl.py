@@ -72,10 +72,12 @@ def main():
 
         if not args.nojs:
             page.evaluate("""() => {
+                const pat = /^(accept|reject|only essential|refuse|agree|i accept|got it|同意|知道了|接受|展开Show Notes|展开全文)$/i;
                 for (const b of document.querySelectorAll('a,button,div,span')) {
-                    if (/^(accept|reject|only essential|refuse|agree|i accept|got it|同意|知道了|接受|展开Show Notes|展开全文)$/i.test(b.textContent.trim())) {
-                        try { b.click(); } catch (e) {}
-                    }
+                    if (!pat.test(b.textContent.trim())) continue;
+                    // 仅点击最内层命中节点，避免 div > span 嵌套重复触发导致展开后又收起
+                    if ([...b.querySelectorAll('a,button,div,span')].some(ch => pat.test(ch.textContent.trim()))) continue;
+                    try { b.click(); } catch (e) {}
                 }
             }""")
         page.add_style_tag(content=AD_HIDE_CSS)

@@ -25,6 +25,36 @@ from cfg import CHROME, FF, ROOT
 os.chdir(ROOT)
 
 
+_STR_RE = re.compile(r"""('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")""")
+
+
+def _strip_js_line_comment(raw: str) -> str:
+    """去掉行尾 // 注释，但保留字符串字面量内部的 //。"""
+    parts = _STR_RE.split(raw)
+    out = []
+    for idx, part in enumerate(parts):
+        if idx % 2 == 1:
+            out.append(part)
+        else:
+            pos = part.find("//")
+            if pos >= 0:
+                out.append(part[:pos])
+                break
+            out.append(part)
+    return "".join(out).strip()
+
+
+def _transform_js_code_outside_strings(line: str) -> str:
+    """仅对字符串字面量之外的 JS 代码做 .8->0.8 与对象键补引号转换，避免破坏 eq 滤镜等字符串内容。"""
+    parts = _STR_RE.split(line)
+    for idx in range(0, len(parts), 2):
+        code = parts[idx]
+        code = re.sub(r"(?<![0-9A-Za-z_])\.(\d+)", r"0.\1", code)
+        code = re.sub(r"(?<=[{,\s])([A-Za-z_]\w*)\s*:", r'"\1":', code)
+        parts[idx] = code
+    return "".join(parts)
+
+
 def _eval_shots_pure_python(tl_path: Path, shots_path: Path) -> list[dict]:
     tl = json.loads(tl_path.read_text(encoding="utf-8"))
     total = round(tl[-1]["e"] + 1.4, 2) if tl else 10.0
@@ -44,6 +74,10 @@ def _eval_shots_pure_python(tl_path: Path, shots_path: Path) -> list[dict]:
         L = SN(n)
         q = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", str(w))
         i = L["ref"].find(q)
+        if i < 0 and L.get("raw"):
+            j = L["raw"].find(q)
+            if j >= 0:
+                i = min(len(L["ct"]) - 1, round(j * len(L["ref"]) / max(1, len(L["raw"]))))
         if i < 0:
             raise KeyError(f"AT 未找到 {n} {w}")
         return L["base"] + L["ct"][i]
@@ -59,22 +93,18 @@ def _eval_shots_pure_python(tl_path: Path, shots_path: Path) -> list[dict]:
     src = shots_path.read_text(encoding="utf-8")
     lines = []
     for raw in src.splitlines():
-        line = re.sub(r"//.*$", "", raw).strip()
+        line = _strip_js_line_comment(raw)
         if not line:
             continue
         if line.startswith(("function sh(", "(function", "})()", "const SH", "const SHID", "window.SH")):
             continue
         if line.startswith("const "):
             line = line[len("const "):]
-            # 拆开同一行多个 const a = 1, b = 2;
-            parts = [p.strip().rstrip(";") for p in line.split(",") if "=" in p]
-            lines.extend(parts)
+            # 拆开同一行多个 const a = 1, b = 2;（跳过字符串内部逗号）
+            parts = [p.strip().rstrip(";") for p in re.split(r",(?=(?:[^'\"]|'[^']*'|\"[^\"]*\")*$)", line) if "=" in p]
+            lines.extend(_transform_js_code_outside_strings(p) for p in parts)
             continue
-        line = line.rstrip(";")
-        # 转换 .8 -> 0.8
-        line = re.sub(r"(?<![0-9A-Za-z_])\.(\d+)", r"0.\1", line)
-        # 转换 JS 对象字面量未加引号的键 { src: ... } -> { "src": ... }
-        line = re.sub(r"(?<=[{,\s])([A-Za-z_]\w*)\s*:", r'"\1":', line)
+        line = _transform_js_code_outside_strings(line.rstrip(";"))
         lines.append(line)
 
     env = {"SN": SN, "S": S, "E": E, "T0": T0, "CE": CE, "AT": AT, "TOTAL": total, "SH": SH, "sh": sh, "true": True, "false": False, "null": None}

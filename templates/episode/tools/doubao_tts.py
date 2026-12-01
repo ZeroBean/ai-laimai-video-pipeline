@@ -1,4 +1,6 @@
 """豆包语音合成 2.0 客户端：整段文本一次合成（HTTP 单向流式 + 自动重试）。"""
+from __future__ import annotations
+
 import base64
 import json
 import os

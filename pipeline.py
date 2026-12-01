@@ -18,6 +18,8 @@
                                                    可选重抽指定镜头 -> patch 热补丁 -> dull_scan(3.0) -> fsheet(24) -> ffprobe
   check  [ep]                                      校验工作区环境（smoke_check）或检查指定剧集目录完整性
 """
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -94,16 +96,34 @@ def _resolve_ep(ep_name: str) -> Path:
     raise SystemExit(f"[ERROR] 找不到剧集目录: {local_ep}")
 
 
+def _require_py_tool(ep: Path, rel: str) -> Path:
+    p = ep / rel
+    if not p.is_file():
+        raise SystemExit(
+            f"[ERROR] {ep.name} 缺少纯 Python 工具 {rel}（该目录可能由旧版 scripts/new_episode.sh 或范例目录生成，"
+            f"请直接使用其原生脚本，或通过 `python pipeline.py init` 初始化新期）"
+        )
+    return p
+
+
 def _default_mp4(ep: Path, out_arg: str | None = None) -> Path:
     if out_arg:
         name = out_arg if out_arg.endswith(".mp4") else (out_arg + ".mp4")
         p = Path(name)
         return p if p.is_absolute() else (ep / name)
-    bv = (ep / "tools" / "build_v1.py").read_text(encoding="utf-8")
-    m = re.search(r'DEFAULT_OUT\s*=\s*"([^"]+)"', bv)
-    if not m:
-        raise RuntimeError("无法从 tools/build_v1.py 解析 DEFAULT_OUT")
-    return ep / m.group(1)
+    bv_py = ep / "tools" / "build_v1.py"
+    if bv_py.is_file():
+        bv = bv_py.read_text(encoding="utf-8")
+        m = re.search(r'DEFAULT_OUT\s*=\s*"([^"]+)"', bv)
+        if m:
+            return ep / m.group(1)
+    bv_sh = ep / "tools" / "build_v1.sh"
+    if bv_sh.is_file():
+        sh_txt = bv_sh.read_text(encoding="utf-8", errors="ignore")
+        m = re.search(r'-shortest\s+"([^"]+\.mp4)"', sh_txt)
+        if m:
+            return ep / m.group(1)
+    return ep / f"{ep.name}_v1.mp4"
 
 
 def _run(cmd: list[str], cwd: Path | None = None, step_title: str = "") -> None:
@@ -204,6 +224,7 @@ def cmd_fetch(args: argparse.Namespace) -> None:
             print(f"[mixkit WARN] 下载失败 id={vid}", flush=True)
 
     # 2. yt-dlp clean video downloads (<=1080p)
+    # 注：按踩坑记录，避免使用 yt-dlp --download-sections（易致 ffmpeg 崩溃），改整条下载后用 ffmpeg 裁切
     for item in mf.get("ytdlp", []):
         dst = ep / item["out"]
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -212,14 +233,31 @@ def cmd_fetch(args: argparse.Namespace) -> None:
             continue
         max_h = int(item.get("max_height", 1080))
         fmt = f"bestvideo[height<={max_h}][ext=mp4]/best[height<={max_h}][ext=mp4]/bestvideo[height<={max_h}]"
-        cmd = [YTDLP, "-f", fmt, "--no-playlist", "-o", str(dst), item["url"]]
-        if item.get("sections"):
-            cmd = [YTDLP, "-f", fmt, "--ffmpeg-location", str(Path(FF).parent), "--download-sections", item["sections"], "--no-playlist", "-o", str(dst), item["url"]]
-        _run(cmd, cwd=ep, step_title=f"yt-dlp 下载 {dst.name}")
+        sec_start, sec_end = item.get("start"), item.get("end")
+        if item.get("sections") and (sec_start is None and sec_end is None):
+            m_sec = re.match(r"^\*?([0-9:.]+)-([0-9:.]+)$", str(item["sections"]).strip())
+            if m_sec:
+                sec_start, sec_end = m_sec.group(1), m_sec.group(2)
+        if sec_start is not None or sec_end is not None:
+            raw_tmp = dst.with_name(dst.stem + ".full" + dst.suffix)
+            cmd = [YTDLP, "-f", fmt, "--no-playlist", "-o", str(raw_tmp), item["url"]]
+            _run(cmd, cwd=ep, step_title=f"yt-dlp 整条下载 {dst.name}")
+            trim_cmd = [FF, "-y", "-v", "error"]
+            if sec_start is not None:
+                trim_cmd += ["-ss", str(sec_start)]
+            if sec_end is not None:
+                trim_cmd += ["-to", str(sec_end)]
+            trim_cmd += ["-i", str(raw_tmp), "-c", "copy", str(dst)]
+            _run(trim_cmd, cwd=ep, step_title=f"ffmpeg 裁切片段 {dst.name}")
+            raw_tmp.unlink(missing_ok=True)
+        else:
+            cmd = [YTDLP, "-f", fmt, "--no-playlist", "-o", str(dst), item["url"]]
+            _run(cmd, cwd=ep, step_title=f"yt-dlp 下载 {dst.name}")
 
     # 3. webhl.py in-place Chinese webpage highlights
     for item in mf.get("webhl", []):
-        cmd = [PY, str(ep / "tools" / "webhl.py"), item["url"], str(ep / item["cuts"]), str(item.get("width", 760))]
+        webhl_py = _require_py_tool(ep, "tools/webhl.py")
+        cmd = [PY, str(webhl_py), item["url"], str(ep / item["cuts"]), str(item.get("width", 760))]
         if item.get("nojs"):
             cmd.append("--nojs")
         if item.get("hidefixed", True):
@@ -228,7 +266,8 @@ def cmd_fetch(args: argparse.Namespace) -> None:
 
     # 4. shot_page.py hero shots
     for item in mf.get("shot_page", []):
-        cmd = [PY, str(ep / "tools" / "shot_page.py"), item["url"], str(ep / item["out"]), str(item.get("w", 1280)), str(item.get("h", 1500))]
+        shot_py = _require_py_tool(ep, "tools/shot_page.py")
+        cmd = [PY, str(shot_py), item["url"], str(ep / item["out"]), str(item.get("w", 1280)), str(item.get("h", 1500))]
         _run(cmd, cwd=ep, step_title=f"shot_page 截屏 {item['out']}")
 
     # 5. Still frame extractions for kf.js
@@ -254,12 +293,13 @@ def cmd_fetch(args: argparse.Namespace) -> None:
 
 def cmd_kf(args: argparse.Namespace) -> None:
     ep = _resolve_ep(args.ep)
+    render_py = _require_py_tool(ep, "tools/render.py")
     nums = args.nums
     if not nums:
         kf_src = (ep / "film" / "kf.js").read_text(encoding="utf-8")
         found = sorted(set(int(m) for m in re.findall(r"n\s*===\s*(\d+)", kf_src)))
         nums = found or [1, 2, 3, 4, 5, 6]
-    _run([PY, str(ep / "tools" / "render.py"), "kf", *[str(n) for n in nums]], cwd=ep, step_title=f"渲染关键帧 {nums}")
+    _run([PY, str(render_py), "kf", *[str(n) for n in nums]], cwd=ep, step_title=f"渲染关键帧 {nums}")
 
     kf_files = [str(ep / "kf" / f"kf{n:02d}.jpg") for n in nums]
     grid_out = ep / args.grid
@@ -269,14 +309,16 @@ def cmd_kf(args: argparse.Namespace) -> None:
 
 def cmd_prep(args: argparse.Namespace) -> None:
     ep = _resolve_ep(args.ep)
+    prep_py = _require_py_tool(ep, "tools/prep.py")
     if not args.skip_words:
         _run([PY, str(ep / "tools" / "words_all.py")], cwd=ep, step_title="Whisper 逐字对齐")
     _run([PY, str(ep / "tools" / "gen_timeline.py")], cwd=ep, step_title="生成语义时间轴 timeline.js")
-    _run([PY, str(ep / "tools" / "prep.py")], cwd=ep, step_title="预抽 30fps 实拍视频序列")
+    _run([PY, str(prep_py)], cwd=ep, step_title="预抽 30fps 实拍视频序列")
     if args.stills:
+        render_py = _require_py_tool(ep, "tools/render.py")
         for old in (ep / "film" / "out").glob("still_*.jpg"):
             old.unlink(missing_ok=True)
-        _run([PY, str(ep / "tools" / "render.py"), "stills", *[str(s) for s in args.stills]], cwd=ep, step_title="渲染全片预检 stills")
+        _run([PY, str(render_py), "stills", *[str(s) for s in args.stills]], cwd=ep, step_title="渲染全片预检 stills")
         stills_sorted = [str(ep / "film" / "out" / f"still_{float(s):.2f}.jpg") for s in args.stills]
         grid_out = ep / "kf" / "scenes_check_v1.jpg"
         _run([PY, str(ep / "tools" / "grid.py"), str(grid_out), *stills_sorted], cwd=ep, step_title="拼接预检帧总览")
@@ -285,8 +327,9 @@ def cmd_prep(args: argparse.Namespace) -> None:
 
 def cmd_build(args: argparse.Namespace) -> None:
     ep = _resolve_ep(args.ep)
+    build_py = _require_py_tool(ep, "tools/build_v1.py")
     mp4 = _default_mp4(ep, args.out)
-    bcmd = [PY, str(ep / "tools" / "build_v1.py"), "--workers", str(args.workers)]
+    bcmd = [PY, str(build_py), "--workers", str(args.workers)]
     if args.out:
         bcmd.insert(2, args.out)
     _run(bcmd, cwd=ep, step_title=f"全片 {args.workers} 进程流式渲染 + -14 LUFS 混音")
@@ -302,10 +345,12 @@ def cmd_build(args: argparse.Namespace) -> None:
 
 def cmd_patch(args: argparse.Namespace) -> None:
     ep = _resolve_ep(args.ep)
+    patch_py = _require_py_tool(ep, "tools/patch.py")
     mp4 = _default_mp4(ep, args.out)
     if args.reprep:
-        _run([PY, str(ep / "tools" / "prep.py"), *args.reprep], cwd=ep, step_title=f"重抽指定镜头序列 {args.reprep}")
-    pcmd = [PY, str(ep / "tools" / "patch.py"), *[str(x) for x in args.ranges]]
+        prep_py = _require_py_tool(ep, "tools/prep.py")
+        _run([PY, str(prep_py), *args.reprep], cwd=ep, step_title=f"重抽指定镜头序列 {args.reprep}")
+    pcmd = [PY, str(patch_py), *[str(x) for x in args.ranges]]
     if args.out:
         pcmd += ["--out", args.out]
     _run(pcmd, cwd=ep, step_title=f"秒级局部热补丁 {args.ranges}")
