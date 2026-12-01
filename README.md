@@ -6,7 +6,7 @@
 
 不露脸 · 只有配音 · 真实素材 + 信息图 · 不用 AI 生成图 · 任意 AI Agent 可跑
 
-[快速开始](#快速开始) · [风格库](docs/07_风格库.md) · [动效样例库](showcase/index.html) · [案例成片](../../releases/tag/cases-v1) · [完整范例](examples/ep28_distill_shicong/)
+[快速开始](#快速开始) · [风格库](docs/07_风格库.md) · [动效样例库（在线预览）](https://zerobean.github.io/ai-laimai-video-pipeline/showcase/) · [案例成片](../../releases/tag/cases-v1) · [完整范例](examples/ep28_distill_shicong/)
 
 ![风格总览](docs/styles/风格总览.jpg)
 
@@ -20,6 +20,7 @@
 - [配置说明](#配置说明)
 - [核心流程](#核心流程)
 - [风格与样例](#风格与样例)
+- [动效样例库（在线预览）](#动效样例库在线预览)
 - [用不同的 AI Agent](#用不同的-ai-agent)
 - [文档索引](#文档索引)
 - [版权](#版权)
@@ -28,19 +29,37 @@
 
 抖音账号「AI来龙去脉」的视频制作流程，已经做了 28 期。
 
-- **人只拍板，Agent 干活**：写稿/核稿、配音、分镜、找素材、关键帧、渲染、质检都由 Agent 按 [`AGENTS.md`](AGENTS.md) 执行，人在 4 个节点拍板。
-- **画面是代码**：HTML/CSS/SVG 写画面，Chrome 逐帧渲染，ffmpeg 合成；改一处只补渲那几秒。
-- **字幕逐字对时**：配音逐字识别后和文案对齐，成片后再从音轨复核一遍。
-- **可复刻**：附第28期完整范例，脚本、分镜、配音、字幕时间轴全在，照着跑出同一条片子。
+- **人只拍板，Agent 干活**：写稿/核稿、配音、分镜、找素材、关键帧、渲染、质检都由 Agent 按 [`AGENTS.md`](AGENTS.md) 执行，人在 4 个节点拍板；相邻拍板点之间由 `pipeline.py` 单命令串联跑完。
+- **跨平台纯 Python 工具链**：HTML/CSS/SVG 写画面，Playwright 无头浏览器 + FFmpeg `image2pipe` 流式渲染，Linux / macOS / Windows 通用（无需 Bash 或 Node.js）；改一处只用热补丁补渲那几秒。
+- **高清编码 + 严格质检**：默认 `H.264 High@4.2 · CRF 15 · maxrate 18M` 平衡高清输出；配音逐字识别对齐字幕，成片二次 ASR 复核 + 双层闷点扫描（自动报出最低运动量 Top 3 复核）+ `≤ 2.95 MB` 高清总览图。
+- **可视化风格库 & 动效样例库**：11 种实发成片风格 + [在线 9:16 动效样例库](https://zerobean.github.io/ai-laimai-video-pipeline/showcase/)（`M01`–`M10` 实时直跑 `kit.js`，一键复制分镜暗号）。
+- **可复刻**：附第 28 期完整范例，脚本、分镜、配音、字幕时间轴全在，照着跑出同一条片子。
 
 ## 快速开始
 
 ```bash
 git clone https://github.com/ZeroBean/ai-laimai-video-pipeline.git && cd ai-laimai-video-pipeline
 pip install -r requirements.txt
-cp .env.example .env && set -a && source .env && set +a     # 按需填写，见「配置说明」
+cp .env.example .env                             # 按需填写密钥，不填也能自动降级跑通
 
-# 复刻第28期
+# 1. 5 秒跨平台环境自检（依赖 / FFmpeg / 无头浏览器 1080×1920 渲染）
+python smoke_check.py
+
+# 2. 新建一期并按阶段推进（两拍板点之间一键串联）
+python pipeline.py init  ep29_xxx [成片名]       # 初始化目录与当日 <YYMMDD>文案V1.md
+python pipeline.py tts   ep29_xxx                # 整句配音（豆包 2.0 / Edge-TTS / 本地降级）
+python pipeline.py fetch ep29_xxx                # 按清单批量下素材、网页就地汉化、出缩略图
+python pipeline.py kf    ep29_xxx                # 渲关键帧并拼高清总览（720×1280，≤2.95MB）
+python pipeline.py prep  ep29_xxx --stills 1.2 8 # 逐字对时 + 时间轴 + 预抽帧 + 预检网格
+python pipeline.py build ep29_xxx --workers 2    # 多进程高清渲染 + 闷点扫描 + 二次 ASR + 24帧总览
+python pipeline.py patch ep29_xxx 12.4 16.2      # 有问题只补渲那几秒，自动校验帧数一帧不差
+python pipeline.py check ep29_xxx                # 检查单期文件与成片状态
+```
+
+<details>
+<summary><b>复刻第 28 期完整范例（Linux / macOS 原生 Shell + Node 工具链）</b></summary>
+
+```bash
 cd examples/ep28_distill_shicong
 bash tools/fetch_assets.sh                         # 下素材、截网页、抽帧（约 10 分钟）
 bash tools/build_v1.sh                             # 渲染全片 + 配音（3 核约 17 分钟）
@@ -50,12 +69,13 @@ python tools/final_qc.py  国产AI师从美国_v1.mp4      # 字幕逐屏对时
 
 > 范例已附配音和字幕时间轴，不填任何密钥也能跑通。改了画面只补渲那几秒：`bash tools/patch.sh 43.9 48.1`
 
+</details>
+
 ## 两种开始方式
 
 ```bash
-# 方式 1：跨平台纯 Python 单入口（Linux / macOS / Windows 通用，无需 Bash 或 Node.js）
-python smoke_check.py                         # 5 秒环境冒烟自检
-python pipeline.py init ep29_xxx [成片名]      # 新建一期并自动生成当日 <YYMMDD>文案V1.md
+# 方式 1：跨平台纯 Python 单入口（推荐，Linux / macOS / Windows 通用）
+python pipeline.py init ep29_xxx [成片名]      # 自动生成当日 <YYMMDD>文案V1.md
 
 # 方式 2：Linux / macOS 原生 Shell + Node 工具链
 bash scripts/new_episode.sh ep29_xxx
@@ -63,32 +83,35 @@ bash scripts/new_episode.sh ep29_xxx
 
 | | 你给什么 | Agent 先做什么 |
 |---|---|---|
-| **A. 上传口播稿** | 写好的稿子 | 原样保存、**不改稿**，逐句核对事实后交结论给你 |
-| **B. 给一个主题** | 一句话主题 / 新闻链接 | 调研 → 选结构（新闻型 / 解释型 / 方法型 / 核查型）→ 3 个标题 + 文案 v1 → 等你改稿 |
+| **A. 上传口播稿** | 写好的稿子 | 原样存入当日 `<YYMMDD>文案V1.md`、**默认不改稿**，逐句核对事实后交结论给你 |
+| **B. 给一个主题** | 一句话主题 / 新闻链接 | 调研 → 选结构（新闻型 / 解释型 / 方法型 / 核查型）→ 写 `<YYMMDD>文案V1.md`（3 个标题 + `## 口播正文` + 逻辑体检）→ 等你改稿 |
 
-开场话术和写稿规矩见 [docs/08_文案写作.md](docs/08_文案写作.md)。
+正文统一按 `<YYMMDD>文案V<N>.md` 命名（当日修订递增 `V2`/`V3`，跨日重开新日期 `V1`），`tts.py` 与 `pipeline.py` 自动识别最新版并提取 `## 口播正文`（向下兼容旧期 `文案_定稿.md`）。开场话术和写稿规矩见 [docs/08_文案写作.md](docs/08_文案写作.md)。
 
 ## 配置说明
 
-**依赖**：Linux / macOS / Windows · Google Chrome（或 Edge / Chromium）· Python 3.10+ · ffmpeg · yt-dlp · faster-whisper · 中文字体（Noto Sans CJK / PingFang / 微软雅黑；纯 Python 管线无需 Node.js）
+**依赖**：Linux / macOS / Windows · Google Chrome（或 Edge / Chromium）· Python 3.9+ · ffmpeg · yt-dlp · faster-whisper · Playwright · edge-tts · 中文字体（Noto Sans CJK / PingFang / 微软雅黑；纯 Python 管线无需 Node.js）
 
 <details>
 <summary><b>环境变量（.env）</b></summary>
 
 | 变量 | 说明 |
 |---|---|
-| `DOUBAO_SPEECH_KEY` | 豆包语音合成 2.0 的 Key，重新配音时才需要（音色 `zh_male_liufei_uranus_bigtts`） |
+| `DOUBAO_SPEECH_KEY` | 豆包语音合成 2.0 的 Key，不配时自动降级 `Edge-TTS`（Windows 离线可继续回退 `OneCore`） |
+| `TTS_ENGINE` / `DOUBAO_SPEAKER` / `EDGE_SPEAKER` | 指定配音引擎（`auto\|doubao\|edge\|onecore`）与音色（豆包默认 `zh_male_liufei_uranus_bigtts`） |
 | `ARK_API_KEY` | 火山方舟 Key，用真模型实测回答时才需要 |
-| `FFMPEG` `FFPROBE` `CHROME` `YTDLP` `PYTHON` | 外部程序路径，不填就用 PATH 里的 |
-| `WHISPER_MODEL` | faster-whisper 模型名或本地目录，默认 `small` |
+| `FFMPEG` `FFPROBE` `CHROME` `YTDLP` `PYTHON` | 外部程序路径，不填时 `cfg.py` 会按平台自动探测 |
+| `WHISPER_MODEL` | faster-whisper 模型名或本地目录，默认 `small`（离线无缓存自动回退 Edge 词边界/标点权重） |
 | `YT_COOKIES` | YouTube 拦机器人时用（只导出 youtube/google 域） |
 
 </details>
 
 <details>
-<summary><b>账号统一样式</b></summary>
+<summary><b>账号统一样式与画质编码标准</b></summary>
 
-1080×1920 · 30fps · 只有中文字幕（一屏 ≤14 字，按逗号切）· 无配乐无音效 · 右上角角标 + 底部进度条 · 画风从[风格库](docs/07_风格库.md)按题材选
+- **成片规格**：1080×1920 · 30fps CFR · 只有中文字幕（一屏 ≤14 字，按逗号切）· 无配乐无音效 · 右上角角标 + 底部进度条 · 音轨 48kHz AAC 192k / `-14 LUFS`
+- **高清编码**：`H.264 High@4.2 · preset medium · CRF 15 · maxrate 18M · bufsize 36M`（保留 B 帧清晰度），流式管道 JPEG `q=97`，实拍预抽帧 `-q:v 2`
+- **总览图标准**：`grid.py` 关键帧总览单格 `720×1280`（>8 张用 `540×960`）、`fsheet.py` 抽帧总览单格 `480px Lanczos`，均渐进式自适应压控在 **`≤ 2.95 MB`**
 
 </details>
 
@@ -126,12 +149,12 @@ flowchart TD
 |---|---|---|
 | ⓪ 写稿 | 只给主题时：调研、选结构、写 3 个标题 + 口播正文（日期+版本号命名） | `<YYMMDD>文案V1.md` |
 | ① 核稿 | 逐句查事实；上传的稿默认不改，只提大的逻辑谬误和明确事实错误 | `事实核对.md` |
-| ② 配音 | 整句合成，型号、数字的读法写进读音表 | `tts/` |
-| ③ 分镜 | 先从风格库选风格，再定配色、主线怎么往前走，逐句写画面 | `分镜_v1.md` |
-| ④ 素材 | 视频优先，其次网页原件、官方发布页、免费空镜 | `素材清单.md` |
-| ⑤ 关键帧 | 6–8 张终稿画质，挑不同段落 | `kf/` |
-| ⑥ 全片 | 逐字对时 → 字幕时间轴 → 抽帧 → 逐帧渲染 → 合成配音 | 成片 mp4 |
-| ⑦ 质检 | 闷点（连续 2 秒画面不动）、字幕对时、帧数、抽帧总览 | 质检日志 |
+| ② 配音 | 自动读最新 `<YYMMDD>文案V<N>.md` 整句合成（豆包 2.0 / Edge-TTS / 本地降级） | `tts/` |
+| ③ 分镜 | 先从风格库选风格 + 挑动效样例编号（`M01`–`M10`），定配色和主线，逐句写画面 | `分镜_v1.md` |
+| ④ 素材 | 一手相关视频绝对优先，其次网页原件就地汉化（自动展开折叠）、官方发布页、Mixkit 空镜；遵守校徽与 Cloudflare 合规边界 | `素材清单.md` |
+| ⑤ 关键帧 | 6–8 张终稿画质，挑不同段落；`grid.py` 出高清总览（`720×1280`，`≤2.95MB`） | `kf/` |
+| ⑥ 全片 | 逐字对时 → 字幕时间轴 → `-q:v 2` 预抽帧 → `CRF 15` 平衡高清流式渲染 → `-14 LUFS` 混音 | 成片 mp4 |
+| ⑦ 质检 | 双层闷点复核（`DULL_SEGS 0` + 最低运动量 Top 3 抽查）、成片二次 ASR 对时、帧数核对、`480px` 高清抽帧总览；有问题仅热补丁补渲那几秒 | 质检日志 |
 
 </details>
 
@@ -196,6 +219,25 @@ flowchart TD
 
 **完整范例**：[`examples/ep28_distill_shicong/`](examples/ep28_distill_shicong/)（风格 ③，文案 → 核对 → 分镜 → 素材清单 → 关键帧 → 成片）
 
+## 动效样例库（在线预览）
+
+> 🎬 **直接打开在线画廊**：**[https://zerobean.github.io/ai-laimai-video-pipeline/showcase/](https://zerobean.github.io/ai-laimai-video-pipeline/showcase/)**（或本地浏览器双击 [`showcase/index.html`](showcase/index.html)）
+
+画廊直接运行模板里真实的 [`templates/episode/film/kit.js`](templates/episode/film/kit.js)（预览与成片渲染共用一份代码），支持**悬停实时播放、点击放大拖动时间轴、按场景筛选，以及一键复制分镜暗号与调用代码**。
+
+| 编号 | 动效名称 | 核心组件 | 最适合的场景 |
+|---|---|---|---|
+| `M01` | 3D 玻璃层光束穿透 | `glassStack3D` | 跨学科融合、模型蒸馏、产业链穿透 |
+| `M02` | 桌台证据叠落 | `evidenceDrop` | 多篇报道/论文/公告连环甩证据 |
+| `M03` | 公式 3D 逐级校验阶梯 | `stepVerify` | 推理链、机器验证、报错与修正闭环（无小人） |
+| `M04` | 极简图标算术等式 | `iconEquation` | 2–3 秒辟谣反差、商业拆账 |
+| `M05` | 背景低透明巨字强调 | `bgWord + bigT` | 单字/双字重音转折（如“所有”“免费”） |
+| `M06` | 原件荧光笔扫过 + 红框标注 | `marker + boxT + tagT` | 真网页/财报核心原句锁定 |
+| `M07` | 动态滚数 + 倾斜印章定调 | `num + stampT` | 震撼数字冲顶 + 盖章定性 |
+| `M08` | 暗底临界线连续推演 | `darkStage + svgRoot` | 曲线/阈值/指数滚数（专治无 BGM 闷点） |
+| `M09` | 双色时间轴 + 斜纹空白段 | `paper + timeline` | 多家发布先后对比 + “至今还在等”空白期 |
+| `M10` | 双主角拍立得协作时间轴 | `polaroidPair` | 人类专家 × AI / 双主体分工与耗时交代 |
+
 ## 用不同的 AI Agent
 
 规矩只写在 [`AGENTS.md`](AGENTS.md) 一份，`bash scripts/sync_rules.sh` 生成各家的规矩文件：
@@ -214,15 +256,32 @@ Agent 至少要能执行命令、读写文件；不能联网或不能看图也�
 
 | 文档 | 内容 |
 |---|---|
-| [01 流程SOP](docs/01_流程SOP.md) | 每一步的输入、输出、谁拍板、怎么验收 |
-| [02 内容与文案规矩](docs/02_内容与文案规矩.md) | 选题、口吻、尊重原稿、逻辑体检 |
-| [03 画面规矩](docs/03_画面规矩.md) | 真实素材、主线过渡、不要的东西 |
-| [04 工具说明](docs/04_工具说明.md) | 每个脚本的用法和输出 |
-| [05 质检](docs/05_质检.md) | 闷点、字幕对时、帧数、抽帧总览 |
-| [06 踩坑记录](docs/06_踩坑记录.md) | 下载、截图、编码的坑 |
-| [07 风格库](docs/07_风格库.md) | 11 种风格 + 代表视频 |
-| [08 文案写作](docs/08_文案写作.md) | 上传稿 / 给主题自动写稿 |
-| [09 其他 Agent](docs/09_其他Agent使用.md) | Codex、Gemini、Cursor 等的用法 |
+| [01 流程SOP](docs/01_流程SOP.md) | 每一步的输入、输出、4 个拍板点、`pipeline.py` 单入口编排 |
+| [02 内容与文案规矩](docs/02_内容与文案规矩.md) | 选题、口吻、高密度科普三招、尊重原稿、逻辑体检 |
+| [03 画面规矩](docs/03_画面规矩.md) | 一手视频优先、校徽/Cloudflare 红线、原理双色语义动效、高清编码标准 |
+| [04 工具说明](docs/04_工具说明.md) | 跨平台 Python 工具链、`pipeline.py`、`kit.js` 组件与旧版脚本说明 |
+| [05 质检](docs/05_质检.md) | 双层闷点复核、字幕对时、帧数核对、`480px` 高清抽帧总览 |
+| [06 踩坑记录](docs/06_踩坑记录.md) | 下载、网页防遮挡/自动展开、合规边界、编码踩坑 |
+| [07 风格库](docs/07_风格库.md) | 11 种风格 + 代表视频 + `M01`–`M10` 动效组件速查 |
+| [08 文案写作](docs/08_文案写作.md) | 上传稿 / 给主题自动写稿与 `<YYMMDD>文案V<N>.md` 命名规范 |
+| [09 其他 Agent](docs/09_其他Agent使用.md) | Codex、Gemini、Cursor 等的用法与开场话术 |
+
+<details>
+<summary><b>仓库目录结构</b></summary>
+
+```text
+ai-laimai-video-pipeline/
+├── AGENTS.md                 # 所有 AI Agent 规矩源头（CLAUDE/GEMINI/Cursor 由 sync_rules.sh 同步）
+├── pipeline.py               # 跨平台单入口阶段编排器（init/tts/fetch/kf/prep/build/patch/check）
+├── smoke_check.py            # 5 秒跨平台依赖与 1080×1920 无头渲染冒烟自检
+├── showcase/                 # 交互式动效样例库（M01–M10 实时直跑 kit.js，支持 GitHub Pages）
+├── templates/episode/        # 新期纯 Python + Playwright 模板（含 kit.js 与全套 tools/*.py）
+├── scripts/                  # new_episode.py / new_episode.sh / sync_rules.sh
+├── docs/                     # SOP、文案/画面/质检规矩、风格库与踩坑记录
+└── examples/ep28_distill_shicong/  # 第 28 期完整可复刻范例
+```
+
+</details>
 
 ## 版权
 
