@@ -237,6 +237,8 @@ flowchart TD
 | `M08` | 暗底临界线连续推演 | `darkStage + svgRoot` | 曲线/阈值/指数滚数（专治无 BGM 闷点） |
 | `M09` | 双色时间轴 + 斜纹空白段 | `paper + timeline` | 多家发布先后对比 + “至今还在等”空白期 |
 | `M10` | 双主角拍立得协作时间轴 | `polaroidPair` | 人类专家 × AI / 双主体分工与耗时交代 |
+| `M11` | 3D 体素爆破 → 代码海绿波 | `kit3d: sceneCodeHighway3D` | 开场黄金 15 秒一镜到底（击碎难题 → AI 接管 → 千万行代码扫描） |
+| `M12` | 3D 冲击波 → 摩天纸塔拉远 | `kit3d: scenePaperTower3D` | 第二次量级跃迁（25 万页 / 巨量数据）+ 黑白硬切 `M02` |
 
 ## 用不同的 AI Agent
 

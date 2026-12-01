@@ -431,6 +431,55 @@ stampT(t, t0 + 1.25, 580, 440, '机器验过', C.gr, { rot: -10, fs: 54 });`,
         caption('人类定方向，AI 跑路线，' + OR('前后只用了 41 天') + '。');
         hud(cl(t / 3.2));
       }
+    },
+    {
+      id: 'M11',
+      name: '3D 体素爆破 → 代码海绿波',
+      en: 'sceneCodeHighway3D',
+      dur: 6.0,
+      heroT: 4.9,
+      tags: ['3D', '原理', '暗底'],
+      styles: ['⑤ 深色状态色', '⑪ 场景接力'],
+      when: '开场黄金 15 秒用“单主体一镜到底”把旧难题击碎→聚合成 AI 核心→铺开千万级代码/数据海，并由绿色验证波席卷点亮。',
+      avoid: '文案必须自带「核心符号 + 打破动词 + 巨大数量级」；绝不加卡通小人，用几何棱柱核保持硬核质感。',
+      prompt: '该镜头使用动效样例 M11（3D 体素爆破→代码海绿波，调用 kit3d.js 的 sceneCodeHighway3D）：纯黑网格虚空里 3D 体素符号被橙色能量击碎后聚合成 AI 核心，升起翠绿校验盒并展开代码海，绿光扫描波向外拉远。',
+      code: `sceneCodeHighway3D(t, t0, {
+  colAI: C.amber,
+  colVer: C.mint,
+  mask: ZETA_MASK // 可自定义任意 2D 字符点阵掩码
+});`,
+      render(t) {
+        sceneCodeHighway3D(t, 0.0, { colAI: C.amber, colVer: C.mint });
+        const msg = t < 1.7 ? '卡了 167 年的难题，' + OR('黎曼猜想') + '，'
+          : (t < 3.2 ? '突然被 ' + OR('AI') + ' 击穿并接管推导，'
+          : '直接转化成 ' + GN('1700 万行校验代码') + '。');
+        caption(msg);
+        hud(cl(t / 6.0));
+      }
+    },
+    {
+      id: 'M12',
+      name: '3D 冲击波 → 摩天纸塔拉远',
+      en: 'scenePaperTower3D',
+      dur: 4.6,
+      heroT: 3.1,
+      tags: ['3D', '反差辟谣', '暗底'],
+      styles: ['⑤ 深色状态色', '⑪ 场景接力'],
+      when: '紧接 M11 承接第二次数量级跃迁（如 25 万页 / 百亿参数 / 巨额账单），用百米尺度拉远制造震撼压迫感，随后黑白硬切进 M02 桌台新闻铁证。',
+      avoid: '单次停留 ≤5s，结尾务必接亮底真实原件（如 M02）形成强烈明暗硬切反差。',
+      prompt: '该镜头使用动效样例 M12（3D 冲击波→摩天纸塔拉远，调用 kit3d.js 的 scenePaperTower3D）：校验盒爆出白色冲击波，3D 纸片涡流上升并拔起摩天白纸塔，摄像机从近景拉到百米大远景再推回塔尖，随后硬切亮底新闻证据。',
+      code: `scenePaperTower3D(t, t0, {
+  colAI: C.amber,
+  colVer: C.mint
+});
+// 紧接下一镜用 M02 evidenceDrop(t, ...) 做极黑→极亮硬切`,
+      render(t) {
+        scenePaperTower3D(t, 0.0, { colAI: C.amber, colVer: C.mint });
+        const msg = t < 1.4 ? '把这些代码全部展开成文字，'
+          : '足足堆出了 ' + OR('二十五万多页') + '。';
+        caption(msg);
+        hud(cl(t / 4.6));
+      }
     }
   ];
 })();
