@@ -170,25 +170,38 @@ def cmd_init(args: argparse.Namespace) -> None:
 
 def cmd_tts(args: argparse.Namespace) -> None:
     ep = _resolve_ep(args.ep)
-    cmd = [PY, str(ep / "tools" / "tts.py"), "--engine", args.engine]
+    cmd = [PY, str(ep / "tools" / "tts.py"), "--engine", args.engine, "--mode", args.mode]
     if args.script:
         cmd += ["--script", args.script]
+    if args.rate is not None:
+        cmd += ["--rate", str(args.rate)]
+    if args.ctx is not None:
+        cmd += ["--ctx", args.ctx]
     if args.force:
         cmd.append("--force")
     cmd += [str(i) for i in args.indices]
-    _run(cmd, cwd=ep, step_title=f"豆包/自适应整句配音 ({ep.name})")
+    _run(cmd, cwd=ep, step_title=f"豆包/自适应配音 ({ep.name})")
 
     meta_p = ep / "tts" / "meta.json"
     if meta_p.is_file():
         meta = json.loads(meta_p.read_text(encoding="utf-8"))
         t = 0.20
+        prev_m = None
         print("\n--- 估算逐句时间戳（供分镜参考） ---", flush=True)
         for idx, m in enumerate(meta):
             if idx > 0:
-                t += 0.25
+                contiguous_whole = (
+                    prev_m is not None
+                    and prev_m.get("mode") == "whole"
+                    and m.get("mode") == "whole"
+                    and prev_m.get("full_file") == m.get("full_file")
+                )
+                if not contiguous_whole:
+                    t += 0.25
             s0, e0 = t, t + m["dur"]
             print(f"  S{m['n']:02d} [{s0:5.1f}s - {e0:5.1f}s] ({m['dur']:4.2f}s) | {m['text']}", flush=True)
             t = e0
+            prev_m = m
         print(f"  预计成片总时长: ~{t + 1.4:.1f}s", flush=True)
 
 
@@ -401,11 +414,14 @@ def main() -> None:
     p_init.add_argument("--account", default="AI来龙去脉")
     p_init.set_defaults(func=cmd_init)
 
-    p_tts = sub.add_parser("tts", help="合成整句配音并打印每句时长估算")
+    p_tts = sub.add_parser("tts", help="合成配音并打印每句时长估算（默认豆包 2.0 整篇连贯聊天口吻）")
     p_tts.add_argument("ep")
     p_tts.add_argument("indices", nargs="*", type=int)
     p_tts.add_argument("--script", default=None, help="指定正文文件（默认自动读取最新 <YYMMDD>文案V<N>.md）")
     p_tts.add_argument("--engine", choices=["auto", "doubao", "edge", "onecore"], default="auto")
+    p_tts.add_argument("--mode", choices=["whole", "segment"], default="whole", help="whole=整篇连贯（默认）；segment=逐段独立")
+    p_tts.add_argument("--rate", type=int, default=None, help="覆盖豆包语速（默认 12）")
+    p_tts.add_argument("--ctx", default=None, help="覆盖豆包 2.0 语气指令 context_texts")
     p_tts.add_argument("--force", action="store_true")
     p_tts.set_defaults(func=cmd_tts)
 

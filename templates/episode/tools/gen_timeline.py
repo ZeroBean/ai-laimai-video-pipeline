@@ -134,10 +134,19 @@ def main():
 
     out = []
     t = 0.20
+    prev_m = None
     for k, m in enumerate(meta):
         n = m["n"]
         if k > 0:
-            t += 0.32 if n in PARA else 0.22
+            contiguous_whole = (
+                prev_m is not None
+                and prev_m.get("mode") == "whole"
+                and m.get("mode") == "whole"
+                and prev_m.get("full_file") == m.get("full_file")
+                and prev_m["n"] not in CLIPS
+            )
+            if not contiguous_whole:
+                t += 0.32 if n in PARA else 0.22
         ref, T = align(m["say"], words_by_n[n]["words"], m["dur"], NUMS.get(n, ()))
         screens = SC.get(n) or auto_split_screens(m["text"])
         pos = 0
@@ -157,7 +166,7 @@ def main():
                 print(f"[提醒] 第 {n} 句单屏超过 14 字 ({len(clean(plain(s)))}字): {plain(s)}")
         assert pos == len(ref), (f"第 {n} 句 SC 未覆盖整句全文", pos, len(ref))
         scr[0]["t"] = round(t, 2)
-        out.append({
+        entry = {
             "n": n,
             "s": round(t, 2),
             "e": round(t + m["dur"], 2),
@@ -167,7 +176,16 @@ def main():
             "ct": [round(x, 3) for x in T],
             "base": round(t, 3),
             "file": m["file"],
-        })
+        }
+        if m.get("mode") == "whole" and m.get("full_file"):
+            entry.update({
+                "mode": "whole",
+                "full_file": m["full_file"],
+                "full_ss": m["full_ss"],
+                "full_to": m["full_to"],
+            })
+        out.append(entry)
+        prev_m = m
         t += m["dur"]
         if n in CLIPS:
             key, src, a, b, caps = CLIPS[n]

@@ -98,7 +98,7 @@ bash scripts/new_episode.sh ep29_xxx
 | 变量 | 说明 |
 |---|---|
 | `DOUBAO_SPEECH_KEY` | 豆包语音合成 2.0 的 Key，不配时自动降级 `Edge-TTS`（Windows 离线可继续回退 `OneCore`） |
-| `TTS_ENGINE` / `DOUBAO_SPEAKER` / `EDGE_SPEAKER` | 指定配音引擎（`auto\|doubao\|edge\|onecore`）与音色（豆包默认 `zh_male_liufei_uranus_bigtts`） |
+| `TTS_ENGINE` / `TTS_MODE` / `DOUBAO_SPEAKER` / `DOUBAO_RATE` / `DOUBAO_CONTEXT` | 指定配音引擎（`auto\|doubao\|edge\|onecore`）、合成模式（默认 `whole` 整篇连贯，可选 `segment`）、音色（默认 `zh_male_liufei_uranus_bigtts`）、语速（默认 `12`）与豆包 2.0 语气指令 |
 | `ARK_API_KEY` | 火山方舟 Key，用真模型实测回答时才需要 |
 | `FFMPEG` `FFPROBE` `CHROME` `YTDLP` `PYTHON` | 外部程序路径，不填时 `cfg.py` 会按平台自动探测 |
 | `WHISPER_MODEL` | faster-whisper 模型名或本地目录，默认 `small`（离线无缓存自动回退 Edge 词边界/标点权重） |

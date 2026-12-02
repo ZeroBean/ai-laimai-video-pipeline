@@ -20,6 +20,7 @@ def _load_dotenv():
         ROOT.parent / ".env",
         ROOT.parent.parent / ".env",
         Path.home() / ".config" / "ai-laimai" / ".env",
+        Path.home() / ".secrets" / "volc.env",
     ]
     if os.environ.get("AI_LAIMAI_ENV"):
         candidates.insert(0, Path(os.environ["AI_LAIMAI_ENV"]))
@@ -61,6 +62,7 @@ FF = _find_bin(
         r"C:\Program Files\ffmpeg\bin\ffmpeg.exe",
         "/opt/homebrew/bin/ffmpeg",
         "/usr/local/bin/ffmpeg",
+        "~/tools/ffmpeg_static/ffmpeg-7.0.2-amd64-static/ffmpeg",
     ],
 )
 FP = _find_bin(
@@ -72,6 +74,7 @@ FP = _find_bin(
         r"C:\Program Files\ffmpeg\bin\ffprobe.exe",
         "/opt/homebrew/bin/ffprobe",
         "/usr/local/bin/ffprobe",
+        "~/tools/ffmpeg_static/ffmpeg-7.0.2-amd64-static/ffprobe",
     ],
 )
 YTDLP = _find_bin("YTDLP", ["yt-dlp", "yt-dlp.exe"], [])
@@ -88,7 +91,21 @@ CHROME = _find_bin(
     ],
 )
 PY = os.environ.get("PYTHON") or sys.executable
-WHISPER = os.environ.get("WHISPER_MODEL", "small")
+
+
+def _find_whisper() -> str:
+    if os.environ.get("WHISPER_MODEL"):
+        return os.environ["WHISPER_MODEL"]
+    for cand in (
+        ROOT.parent / "models" / "faster-whisper-small",
+        Path.home() / "ai_videos" / "models" / "faster-whisper-small",
+    ):
+        if cand.is_dir():
+            return str(cand)
+    return "small"
+
+
+WHISPER = _find_whisper()
 
 
 def _find_font() -> str:

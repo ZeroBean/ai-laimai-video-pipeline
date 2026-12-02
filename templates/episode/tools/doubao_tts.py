@@ -16,7 +16,16 @@ def key() -> str:
     return k
 
 
-def tts(text: str, speaker: str, out: str, rate: int = 20, ctx: str | None = None, res: str = "seed-tts-2.0", sr: int = 48000) -> int:
+def tts(
+    text: str,
+    speaker: str,
+    out: str,
+    rate: int = 12,
+    ctx: str | None = None,
+    res: str = "seed-tts-2.0",
+    sr: int = 48000,
+    timeout: int = 90,
+) -> int:
     rp: dict = {
         "text": text,
         "speaker": speaker,
@@ -38,7 +47,7 @@ def tts(text: str, speaker: str, out: str, rate: int = 20, ctx: str | None = Non
             )
             buf = b""
             err = None
-            with urllib.request.urlopen(req, timeout=35) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 for ln in r:
                     ln = ln.strip()
                     if not ln:

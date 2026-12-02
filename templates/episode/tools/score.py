@@ -34,12 +34,43 @@ def main():
 
     n = int((T + 0.5) * SR)
     voice = np.zeros(n, np.float32)
-    for L in TL:
-        if "file" in L:
+    # 合并来自整篇连贯音频（tts/full.mp3）的连续片段，一次解码避免切段拼接缝隙与 MP3 帧垫片偏移
+    i = 0
+    while i < len(TL):
+        L = TL[i]
+        if "file" not in L:
+            i += 1
+            continue
+        if L.get("mode") == "whole" and L.get("full_file") and Path(L["full_file"]).is_file():
+            ff_path = L["full_file"]
+            span_base = L["base"]
+            span_ss = L["full_ss"]
+            span_to = L["full_to"]
+            j = i + 1
+            while j < len(TL):
+                nxt = TL[j]
+                if (
+                    "file" in nxt
+                    and nxt.get("mode") == "whole"
+                    and nxt.get("full_file") == ff_path
+                    and abs(nxt["full_ss"] - span_to) < 0.02
+                    and abs(nxt["base"] - (span_base + (span_to - span_ss))) < 0.02
+                ):
+                    span_to = nxt["full_to"]
+                    j += 1
+                else:
+                    break
+            a = dec(ff_path, span_ss, span_to)
+            s = int(span_base * SR)
+            end = min(n, s + len(a))
+            voice[s:end] += a[: end - s]
+            i = j
+        else:
             a = dec(L["file"])
             s = int(L["base"] * SR)
             end = min(n, s + len(a))
             voice[s:end] += a[: end - s]
+            i += 1
 
     active = voice[np.abs(voice) > 1e-3]
     v_rms = float(np.sqrt(np.mean(active ** 2))) if len(active) else 0.1
