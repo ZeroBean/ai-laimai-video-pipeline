@@ -46,9 +46,11 @@ cp .env.example .env                             # 按需填写密钥，不填�
 python smoke_check.py
 
 # 2. 新建一期并按阶段推进（两拍板点之间一键串联）
-python pipeline.py init  ep29_xxx [成片名]       # 初始化目录与当日 <YYMMDD>文案V1.md
+python pipeline.py init  ep29_xxx [成片名]       # 初始化目录与当日 <YYMMDD>文案V1.md（实验首尾帧流加 --style gemini-flow）
 python pipeline.py tts   ep29_xxx                # 整句配音（豆包 2.0 / Edge-TTS / 本地降级）
 python pipeline.py fetch ep29_xxx                # 按清单批量下素材、网页就地汉化、出缩略图
+python pipeline.py flow  ep29_xxx frames --mode gflow   # （可选实验分支）Gemini / gflow-cli 首尾帧生图
+python pipeline.py flow  ep29_xxx videos --mode gflow   # （可选实验分支）gflow-cli Flow 首尾帧生视频 + 入库质检
 python pipeline.py kf    ep29_xxx                # 渲关键帧并拼高清总览（720×1280，≤2.95MB）
 python pipeline.py prep  ep29_xxx --stills 1.2 8 # 逐字对时 + 时间轴 + 预抽帧 + 预检网格
 python pipeline.py build ep29_xxx --workers 2    # 多进程高清渲染 + 闷点扫描 + 二次 ASR + 24帧总览
@@ -265,6 +267,7 @@ Agent 至少要能执行命令、读写文件；不能联网或不能看图也�
 | [07 风格库](docs/07_风格库.md) | 11 种风格 + 代表视频 + `M01`–`M10` 动效组件速查 |
 | [08 文案写作](docs/08_文案写作.md) | 上传稿 / 给主题自动写稿与 `<YYMMDD>文案V<N>.md` 命名规范 |
 | [09 其他 Agent](docs/09_其他Agent使用.md) | Codex、Gemini、Cursor 等的用法与开场话术 |
+| [10 Gemini 生图与 Flow 首尾帧](docs/10_Gemini生图与Flow首尾帧工作流.md) | 实验分支：`gflow-cli` / 网页 / API 三模式生成 9:16 首尾帧与无缝过渡视频 |
 
 <details>
 <summary><b>仓库目录结构</b></summary>

@@ -1,0 +1,44 @@
+{
+  "episode_style": {
+    "theme_name": "示例主题：按本期题材定制物理质感动效（非固定画风）",
+    "visual_direction": "Editorial macro still-life cinematography, tactile matte materials (brushed anodized aluminum, warm parchment paper, optical glass prism), soft directional tungsten studio key light with cool slate shadows, crisp 35mm shallow depth of field",
+    "palette": ["#14171D", "#F3F1EC", "#D97757", "#10A37F"],
+    "lighting_camera": "Static or subtle tripod dolly, zero handheld shake, natural physical reflections, cohesive color grading matching theme palette"
+  },
+  "gflow": {
+    "image_model": "nano2",
+    "video_model": "veo-lite",
+    "project": "",
+    "browser_visibility": "headed",
+    "max_credits": null
+  },
+  "negative_guard": "strictly vertical 9:16 portrait composition, zero embedded text, zero letters, zero numbers, zero logos, zero watermarks, zero subtitles, avoid generic plastic CGI sheen, avoid distorted fingers or hands, reserve clean dark/uncluttered breathing space in the top 12% and bottom 22% for HUD and Chinese captions",
+  "style_anchor": {
+    "file": "素材/首尾帧/style_anchor.png",
+    "prompt": "Master style reference frame on a dark matte slate workbench with warm tungsten rim lighting: a precision brass caliper resting beside a frosted glass prism and brushed steel gauge block, calm editorial documentary aesthetic"
+  },
+  "shots": [
+    {
+      "id": "s01_hook",
+      "title": "开场：精密实体物件定调",
+      "target_sec": 5.0,
+      "chain_prev_end": false,
+      "ref_images": [],
+      "start_prompt": "Vertical close-up on the matte slate workbench matching the style anchor lighting: a heavy brass balance scale sitting completely steady in subtle mist, warm rim light on the left beam, deep uncluttered top and bottom margin",
+      "end_prompt": "Exact same camera angle, lens, and matte slate workbench lighting as the start frame; the brass balance scale has tilted sharply 22 degrees toward the right optical glass cube while soft amber glow illuminates the lower brass pan",
+      "flow_prompt": "Smooth slow mechanical tilt of the brass balance scale from level rest to 22-degree incline toward the right optical glass cube, tiny dust motes drifting through the warm key light, locked tripod camera, zero morphing or text",
+      "overlay_note": "画面无字；后期 scenes.js 在上安全区叠大字标题，下方叠中文字幕"
+    },
+    {
+      "id": "s02_shift",
+      "title": "转折：由失衡推进至内部结构揭露",
+      "target_sec": 5.5,
+      "chain_prev_end": true,
+      "ref_images": [],
+      "start_prompt": "Matches previous shot end frame seamlessly: the tilted brass balance scale resting beside the luminous optical glass cube on dark slate",
+      "end_prompt": "Camera pushes smoothly straight forward so the optical glass cube fills the center frame, revealing clean concentric brass gears visible through the translucent crystal glass, same slate-and-amber lighting",
+      "flow_prompt": "Smooth slow dolly push-in from the tilted brass balance scale into a crisp close-up of the translucent optical glass cube, subtly revealing internal brass gearwork shifting into alignment, zero camera shake, zero text",
+      "overlay_note": "衔接首句，后期 scenes.js 叠加极简结构编号与高亮词"
+    }
+  ]
+}

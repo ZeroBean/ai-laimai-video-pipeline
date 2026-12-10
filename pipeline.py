@@ -164,8 +164,41 @@ def cmd_init(args: argparse.Namespace) -> None:
     cmd = [PY, str(REPO_SCRIPTS / "new_episode.py"), args.ep]
     if args.outname:
         cmd.append(args.outname)
-    cmd += ["--root", str(KIT_ROOT), "--account", args.account]
-    _run(cmd, cwd=KIT_ROOT, step_title=f"初始化工作区内剧集 episodes/{args.ep}")
+    cmd += ["--root", str(KIT_ROOT), "--account", args.account, "--style", args.style]
+    _run(cmd, cwd=KIT_ROOT, step_title=f"初始化工作区内剧集 episodes/{args.ep} ({args.style})")
+
+
+def cmd_flow(args: argparse.Namespace) -> None:
+    ep = _resolve_ep(args.ep)
+    script = "tools/gen_frames_gemini.py" if args.target == "frames" else "tools/gen_flow_video.py"
+    tool_py = _require_py_tool(ep, script)
+    mode = args.mode or "export"
+    cmd = [PY, str(tool_py), "--manifest", args.manifest, "--mode", mode]
+    if args.only:
+        cmd += ["--only", *args.only]
+    if args.force:
+        cmd.append("--force")
+    if args.dry_run:
+        cmd.append("--dry-run")
+    if args.gflow_model:
+        cmd += ["--gflow-model", args.gflow_model]
+    if args.gflow_project:
+        cmd += ["--gflow-project", args.gflow_project]
+    if args.browser_visibility:
+        cmd += ["--browser-visibility", args.browser_visibility]
+    if args.target == "frames":
+        if args.safezone:
+            cmd.append("--safezone")
+    else:
+        if args.max_credits is not None:
+            cmd += ["--max-credits", str(args.max_credits)]
+        if args.duration is not None:
+            cmd += ["--duration", str(args.duration)]
+        if args.resolution:
+            cmd += ["--resolution", args.resolution]
+        if args.write_shots_snippet:
+            cmd.append("--write-shots-snippet")
+    _run(cmd, cwd=ep, step_title=f"Gemini/gflow {args.target} ({mode} -> {ep.name})")
 
 
 def cmd_tts(args: argparse.Namespace) -> None:
@@ -412,6 +445,7 @@ def main() -> None:
     p_init.add_argument("ep")
     p_init.add_argument("outname", nargs="?", default="")
     p_init.add_argument("--account", default="AI来龙去脉")
+    p_init.add_argument("--style", choices=["standard", "gemini-flow"], default="standard")
     p_init.set_defaults(func=cmd_init)
 
     p_tts = sub.add_parser("tts", help="合成配音并打印每句时长估算（默认豆包 2.0 整篇连贯聊天口吻）")
@@ -465,6 +499,24 @@ def main() -> None:
     p_chk = sub.add_parser("check", help="环境冒烟自检或剧集状态检查")
     p_chk.add_argument("ep", nargs="?", default="")
     p_chk.set_defaults(func=cmd_check)
+
+    p_flow = sub.add_parser("flow", help="Gemini 首尾帧生图 & gflow-cli/Flow 首尾帧生视频调度")
+    p_flow.add_argument("ep")
+    p_flow.add_argument("target", choices=["frames", "videos"])
+    p_flow.add_argument("--manifest", default="film/flow_manifest.json")
+    p_flow.add_argument("--mode", choices=["gflow", "export", "api", "check", "ingest"], default="export")
+    p_flow.add_argument("--only", nargs="*", default=[])
+    p_flow.add_argument("--force", action="store_true")
+    p_flow.add_argument("--dry-run", action="store_true")
+    p_flow.add_argument("--gflow-model", default="")
+    p_flow.add_argument("--gflow-project", default="")
+    p_flow.add_argument("--max-credits", type=int, default=None)
+    p_flow.add_argument("--browser-visibility", choices=["headed", "auto", "headless"], default="")
+    p_flow.add_argument("--safezone", action="store_true")
+    p_flow.add_argument("--duration", type=int, choices=[4, 6, 8], default=None)
+    p_flow.add_argument("--resolution", choices=["720p", "1080p"], default="")
+    p_flow.add_argument("--write-shots-snippet", action="store_true")
+    p_flow.set_defaults(func=cmd_flow)
 
     args = ap.parse_args()
     args.func(args)
