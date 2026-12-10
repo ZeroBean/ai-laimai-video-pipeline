@@ -32,8 +32,8 @@
 - **人只拍板，Agent 干活**：写稿/核稿、配音、分镜、找素材、关键帧、渲染、质检都由 Agent 按 [`AGENTS.md`](AGENTS.md) 执行，人在 4 个节点拍板；相邻拍板点之间由 `pipeline.py` 单命令串联跑完。
 - **跨平台纯 Python 工具链**：HTML/CSS/SVG 写画面，Playwright 无头浏览器 + FFmpeg `image2pipe` 流式渲染，Linux / macOS / Windows 通用（无需 Bash 或 Node.js）；改一处只用热补丁补渲那几秒。
 - **高清编码 + 严格质检**：默认 `H.264 High@4.2 · CRF 15 · maxrate 18M` 平衡高清输出；配音逐字识别对齐字幕，成片二次 ASR 复核 + 双层闷点扫描（自动报出最低运动量 Top 3 复核）+ `≤ 2.95 MB` 高清总览图。
-- **可视化风格库 & 动效样例库**：11 种实发成片风格 + [在线 9:16 动效样例库](https://zerobean.github.io/ai-laimai-video-pipeline/showcase/)（`M01`–`M10` 实时直跑 `kit.js`，一键复制分镜暗号）。
-- **可复刻**：附第 28 期完整范例，脚本、分镜、配音、字幕时间轴全在，照着跑出同一条片子。
+- **可视化风格库 & 动效样例库**：12 种实发成片风格 + [在线 9:16 动效样例库](https://zerobean.github.io/ai-laimai-video-pipeline/showcase/)（`M01`–`M10` 实时直跑 `kit.js`，一键复制分镜暗号）。
+- **可复刻**：附第 28 期（标准配音驱动）与第 29 期（⑫ 原声切片轻浮层）完整范例，脚本、分镜、时间轴全在，照着跑出同一条片子。
 
 ## 快速开始
 
@@ -160,7 +160,7 @@ flowchart TD
 
 ## 风格与样例
 
-做过的各期归纳成 **11 种风格**。分镜时先从风格库选一种（或两种组合）；都不合适才提新风格，做成后补进库。**点动图或片名即可播放原片**（每种风格的要素、适合题材、踩过的坑 → [docs/07_风格库.md](docs/07_风格库.md)）。
+做过的各期归纳成 **12 种风格**。分镜时先从风格库选一种（或两种组合）；都不合适才提新风格，做成后补进库。**点动图或片名即可播放原片**（每种风格的要素、适合题材、踩过的坑 → [docs/07_风格库.md](docs/07_风格库.md)）。
 
 <table>
 <tr>
@@ -181,6 +181,7 @@ flowchart TD
 <tr>
 <td align="center" valign="top" width="33%"><a href="https://github.com/ZeroBean/ai-laimai-video-pipeline/releases/download/cases-v1/ep16_korea_qwen.mp4"><img src="docs/styles/gif/10.gif" width="200" alt="⑩ 蓝图纸"></a><br><b>⑩ 蓝图纸</b><br><sub>适合：模型族谱、技术谱系</sub><br><sub><a href="https://github.com/ZeroBean/ai-laimai-video-pipeline/releases/download/cases-v1/ep16_korea_qwen.mp4">▶ 第16期 韩国AI的半壁江山用的是中国模型</a></sub></td>
 <td align="center" valign="top" width="33%"><a href="https://github.com/ZeroBean/ai-laimai-video-pipeline/releases/download/cases-v1/ep17_ai_yueliaoyueben.mp4"><img src="docs/styles/gif/11.gif" width="200" alt="⑪ 场景接力"></a><br><b>⑪ 场景接力</b><br><sub>适合：过程类、变化类（可组合）</sub><br><sub><a href="https://github.com/ZeroBean/ai-laimai-video-pipeline/releases/download/cases-v1/ep17_ai_yueliaoyueben.mp4">▶ 第17期 AI越聊越笨，真不是你的错觉</a></sub></td>
+<td align="center" valign="top" width="33%"><a href="examples/ep29_altman_cap/"><img src="docs/styles/gif/12.gif" width="200" alt="⑫ 原声切片轻浮层"></a><br><b>⑫ 原声切片轻浮层</b><br><sub>适合：播客/访谈原声切片、轻量注解</sub><br><sub><a href="examples/ep29_altman_cap/">📁 第29期 奥特曼喊刹车：给 AI 划智力上限（范例工程）</a></sub></td>
 </tr>
 </table>
 
@@ -217,7 +218,7 @@ flowchart TD
 
 </details>
 
-**完整范例**：[`examples/ep28_distill_shicong/`](examples/ep28_distill_shicong/)（风格 ③，文案 → 核对 → 分镜 → 素材清单 → 关键帧 → 成片）
+**完整范例**：[`examples/ep28_distill_shicong/`](examples/ep28_distill_shicong/)（风格 ③ · 配音驱动） · [`examples/ep29_altman_cap/`](examples/ep29_altman_cap/)（风格 ⑫ · 原声切片轻浮层）
 
 ## 动效样例库（在线预览）
 
@@ -262,7 +263,7 @@ Agent 至少要能执行命令、读写文件；不能联网或不能看图也�
 | [04 工具说明](docs/04_工具说明.md) | 跨平台 Python 工具链、`pipeline.py`、`kit.js` 组件与旧版脚本说明 |
 | [05 质检](docs/05_质检.md) | 双层闷点复核、字幕对时、帧数核对、`480px` 高清抽帧总览 |
 | [06 踩坑记录](docs/06_踩坑记录.md) | 下载、网页防遮挡/自动展开、合规边界、编码踩坑 |
-| [07 风格库](docs/07_风格库.md) | 11 种风格 + 代表视频 + `M01`–`M10` 动效组件速查 |
+| [07 风格库](docs/07_风格库.md) | 12 种风格 + 代表视频 + `M01`–`M10` 动效组件速查 |
 | [08 文案写作](docs/08_文案写作.md) | 上传稿 / 给主题自动写稿与 `<YYMMDD>文案V<N>.md` 命名规范 |
 | [09 其他 Agent](docs/09_其他Agent使用.md) | Codex、Gemini、Cursor 等的用法与开场话术 |
 

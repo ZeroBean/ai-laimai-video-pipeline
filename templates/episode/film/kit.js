@@ -499,22 +499,131 @@ function iconEquation(t, t0, lhs, rhsItems, o = {}) {
   return container;
 }
 
+// 6. 风格⑫「原声切片轻浮层」专用组件（实拍护底、说话人名牌、磨砂胶囊、渐变带、对比条与半圆指针仪表盘）
+function topShade(h = 420, op = 0.70) {
+  return div(root, {
+    left: 0, top: 0, width: W + 'px', height: h + 'px',
+    background: `linear-gradient(180deg, rgba(12,14,19,${op}) 0%, rgba(12,14,19,0) 100%)`,
+    zIndex: 4, pointerEvents: 'none'
+  });
+}
+function speakerBadge(x, y, name, role, col = C.cy) {
+  const box = div(root, {
+    left: x + 'px', top: y + 'px',
+    padding: '14px 24px 14px 20px', borderRadius: '14px',
+    background: 'rgba(14,16,22,.82)', border: '1px solid rgba(255,255,255,.14)',
+    borderLeft: `7px solid ${col}`, boxShadow: '0 14px 36px rgba(0,0,0,.38)', zIndex: 22
+  });
+  div(box, { position: 'static', font: `900 34px/1.15 ${EN},${ZH}`, color: '#FFFFFF' }, name);
+  div(box, { position: 'static', marginTop: '4px', font: `700 22px/1.2 ${ZH}`, color: col }, role);
+  return box;
+}
+function pill(x, y, text, col = C.cy, o = {}) {
+  return div(root, {
+    left: x + 'px', top: y + 'px',
+    padding: o.pad || '9px 20px', borderRadius: '999px',
+    background: o.bg || (o.dark ? 'rgba(14,16,22,.84)' : col),
+    border: o.border || (o.dark ? `2px solid ${col}` : 'none'),
+    font: `800 ${o.fs || 24}px/1.15 ${ZH}`,
+    color: o.tc || (o.dark ? col : '#FFFFFF'),
+    letterSpacing: '0.5px', boxShadow: o.sh || 'none',
+    zIndex: o.z || 22, whiteSpace: 'nowrap'
+  }, text);
+}
+function fadeBand(t, t0, t1, fi = 0.26, fo = 0.28) {
+  if (t < t0 || t > t1) return 0;
+  const inP = eo(pg(t, t0, fi));
+  const outP = t > t1 - fo ? cl((t1 - t) / fo) : 1;
+  return inP * outP;
+}
+function addPillFade(x, y, text, col, op, dy, o = {}) {
+  if (op <= 0.01) return null;
+  const e = pill(x, y, text, col, o);
+  e.style.opacity = Number(op).toFixed(3);
+  e.style.transform = `translateY(${Number(dy || 0).toFixed(1)}px)`;
+  return e;
+}
+// 超薄两行速度/比例对照条（无冗余卡片标题，适配实拍下部胸口安全区 y≈1170）
+function compareBars(x, y, rows, o = {}) {
+  const op = o.op === undefined ? 1 : o.op;
+  if (op <= 0.01) return null;
+  const panel = div(root, {
+    left: x + 'px', top: y + 'px', width: (o.w || 968) + 'px', padding: '22px 28px',
+    borderRadius: '20px', background: 'rgba(14,16,22,.84)',
+    border: `1.5px solid ${o.borderCol || 'rgba(255,255,255,.16)'}`,
+    boxShadow: '0 20px 54px rgba(0,0,0,.48)',
+    display: 'flex', flexDirection: 'column', gap: '18px',
+    opacity: Number(op).toFixed(3),
+    transform: `translateY(${Number(o.dy || 0).toFixed(1)}px)`, zIndex: o.z || 18
+  });
+  rows.forEach(r => {
+    const row = div(panel, { position: 'static', display: 'flex', alignItems: 'center', gap: '20px' });
+    div(row, { position: 'static', width: (o.labelW || 132) + 'px', font: `800 30px/1.1 ${ZH}`, color: '#F2F5F8', flexShrink: 0 }, r.label);
+    const track = div(row, {
+      position: 'relative', flex: '1 1 auto', height: '20px', borderRadius: '999px',
+      background: 'rgba(255,255,255,.12)', overflow: 'hidden'
+    });
+    div(track, {
+      left: 0, top: 0, width: r.w, height: '100%', borderRadius: '999px',
+      background: r.barCol || C.or, boxShadow: r.glow || 'none'
+    });
+    div(row, {
+      position: 'static', width: (o.valW || 142) + 'px', textAlign: 'right',
+      font: `900 32px/1 ${EN}`, color: r.textCol || '#FFFFFF', flexShrink: 0
+    }, r.pct);
+  });
+  return panel;
+}
+// 左上留白区磨砂半圆指针仪表盘（避开说话人发顶与右上角标，angDeg: -65 左红区 ~ +62 右绿区）
+function semiGauge(x, y, angDeg, label, o = {}) {
+  const op = o.op === undefined ? 1 : o.op;
+  if (op <= 0.01) return null;
+  const rad = angDeg * Math.PI / 180;
+  const nx = (170 + 100 * Math.sin(rad)).toFixed(1);
+  const ny = (144 - 100 * Math.cos(rad)).toFixed(1);
+  const warn = Boolean(o.warn);
+  const card = div(root, {
+    left: x + 'px', top: y + 'px', width: (o.w || 436) + 'px', height: (o.h || 210) + 'px',
+    borderRadius: '20px', background: 'rgba(14,16,22,.84)',
+    border: `2px solid ${o.borderCol || (warn ? 'rgba(255,77,79,.55)' : 'rgba(255,212,59,.45)')}`,
+    boxShadow: glowBox(o.glowCol || (warn ? C.err : C.amber), 18),
+    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+    paddingTop: '4px', opacity: Number(op).toFixed(3),
+    transform: `translateY(${Number(o.dy || 0).toFixed(1)}px)`, zIndex: o.z || 20
+  });
+  div(card, { position: 'static', lineHeight: 0 }, `
+    <svg width="286" height="136" viewBox="0 0 340 162">
+      <path d="M 46 144 A 124 124 0 0 1 294 144" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="22" stroke-linecap="round"/>
+      <path d="M 46 144 A 124 124 0 0 1 99 42" fill="none" stroke="#FF4D4F" stroke-width="22" stroke-linecap="round"/>
+      <path d="M 118 31 A 124 124 0 0 1 222 31" fill="none" stroke="#FFD43B" stroke-width="22" stroke-linecap="round"/>
+      <path d="M 241 42 A 124 124 0 0 1 294 144" fill="none" stroke="#2AF598" stroke-width="22" stroke-linecap="round"/>
+      <line x1="170" y1="144" x2="${nx}" y2="${ny}" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="170" cy="144" r="14" fill="#FFFFFF"/>
+      <circle cx="170" cy="144" r="7" fill="${warn ? '#FF4D4F' : '#FFD43B'}"/>
+    </svg>`);
+  div(card, {
+    position: 'static', marginTop: '2px', font: `900 32px/1.1 ${ZH}`,
+    color: o.labelCol || (warn ? '#FF7A6B' : '#FFD43B'), letterSpacing: '1px'
+  }, label);
+  return card;
+}
+
 // 账号统一 HUD：右上角角标 + 底部细进度条 + 白字粗描边单行中文字幕
 const STROKE = { webkitTextStroke: '12px #111317', paintOrder: 'stroke fill' };
 function hud(progress) {
   div(root, { right: '56px', top: '84px', font: `900 32px ${ZH}`, color: C.white, ...STROKE, webkitTextStroke: '7px #111317', zIndex: 50 }, ACCOUNT_NAME);
   div(root, { left: 0, bottom: 0, height: '6px', width: (W * cl(progress)) + 'px', background: '#fff', boxShadow: '0 0 0 1px rgba(0,0,0,.25)', opacity: 0.9, zIndex: 50 });
 }
-function caption(html, top) {
-  div(root, { left: '30px', right: '30px', top: (top || 1560) + 'px', textAlign: 'center', font: `900 66px/1.25 ${ZH}`, color: C.white, ...STROKE, zIndex: 40 }, html);
+function caption(html, top, fs) {
+  div(root, { left: '30px', right: '30px', top: (top || 1560) + 'px', textAlign: 'center', font: `900 ${fs || 66}px/1.25 ${ZH}`, color: C.white, ...STROKE, zIndex: 40 }, html);
 }
-function caps(t) {
+function caps(t, o = {}) {
   if (!window.TL) return;
   for (const L of TL) {
     for (let i = 0; i < L.scr.length; i++) {
       const s = L.scr[i], nx = L.scr[i + 1], end = nx ? nx.t : L.e + 0.22;
       if (t >= s.t && t < end) {
-        caption(s.p.map(([x, k]) => (k && CAPC[k]) ? `<span style="color:${CAPC[k]}">${x}</span>` : x).join(''));
+        caption(s.p.map(([x, k]) => (k && CAPC[k]) ? `<span style="color:${CAPC[k]}">${x}</span>` : x).join(''), o.top, o.fs);
         return;
       }
     }
