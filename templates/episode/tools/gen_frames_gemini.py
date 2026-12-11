@@ -51,18 +51,59 @@ def _load_manifest(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _compose_prompt(raw: str, mf: dict, role: str, prev_shot_id: str | None = None) -> str:
+def _flag(shot: dict, gf: dict, key: str, default: bool = True) -> bool:
+    if key in shot and shot[key] is not None:
+        return bool(shot[key])
+    if key in gf and gf[key] is not None:
+        return bool(gf[key])
+    return default
+
+
+def _resolve_ref_flags(mf: dict, shot: dict) -> tuple[bool, bool, bool]:
+    gf = mf.get("gflow", {})
+    return (
+        _flag(shot, gf, "start_use_anchor", True),
+        _flag(shot, gf, "end_use_anchor", True),
+        _flag(shot, gf, "end_use_start_ref", True),
+    )
+
+
+def _build_refs(mf: dict, shot: dict, role: str, anchor_ref: str, start_ref: str) -> list[str]:
+    start_use_anchor, end_use_anchor, end_use_start = _resolve_ref_flags(mf, shot)
+    extra = list(shot.get("ref_images", []))
+    if role == "start":
+        return ([anchor_ref] if start_use_anchor else []) + extra
+    refs: list[str] = []
+    if end_use_anchor:
+        refs.append(anchor_ref)
+    if end_use_start:
+        refs.append(start_ref)
+    refs.extend(extra)
+    return refs
+
+
+def _compose_prompt(raw: str, mf: dict, role: str, prev_shot_id: str | None = None, shot: dict | None = None) -> str:
     style = mf.get("episode_style", {})
+    shot_obj = shot or {}
+    vis_dir = style.get("visual_direction", "").strip()
+    if role == "start" and (shot_obj.get("start_visual_direction") or "").strip():
+        vis_dir = shot_obj["start_visual_direction"].strip()
     parts = [
-        style.get("visual_direction", "").strip(),
+        vis_dir,
         style.get("lighting_camera", "").strip(),
         f"Color palette anchors: {', '.join(style.get('palette', []))}." if style.get("palette") else "",
         raw.strip(),
     ]
     if role == "end":
-        parts.append(
-            "CRITICAL CONTINUITY: Keep the exact same visual style, physical material texture, color palette, lens perspective, and subject identity as the attached start frame and style anchor; change only the intended state/motion."
-        )
+        _, _, end_use_start = _resolve_ref_flags(mf, shot_obj)
+        if shot_obj.get("match_cut"):
+            parts.append(
+                "MATCH-CUT EDIT: Preserve ONLY the exact central object position, hand grip posture, and camera framing from the attached start frame while completely replacing the subject, clothing, tray material, and environment lighting as described above; leave zero remnants of the original subject."
+            )
+        elif end_use_start:
+            parts.append(
+                "CRITICAL CONTINUITY: Keep the exact same scene layout, camera angle, character identity, and physical textures as the attached start frame; change only the intended action, pose, or lighting described above."
+            )
     elif role == "start" and prev_shot_id:
         parts.append(f"Matches previous shot ({prev_shot_id}) end frame seamlessly.")
     neg = mf.get("negative_guard", "").strip()
@@ -192,10 +233,11 @@ def mode_export(mf: dict, only: set[str], gflow_model: str, gflow_project: str, 
                 "fi",
             ]
         else:
-            refs = [anchor_rel, *shot.get("ref_images", [])]
-            sprompt = _compose_prompt(shot.get("start_prompt", ""), mf, "start")
+            refs = _build_refs(mf, shot, "start", anchor_rel, start_rel)
+            sprompt = _compose_prompt(shot.get("start_prompt", ""), mf, "start", shot=shot)
             scmd = _shell_cmd(_build_gflow_image_cmd("gflow", sprompt, start_rel, gflow_model, refs, vis, gflow_project))
-            lines.append(f"- **首帧（Start Frame）**：保存到 `{start_rel}`（参考图：`{', '.join(refs)}`）")
+            ref_desc = ", ".join(refs) if refs else "无参考图（t2i）"
+            lines.append(f"- **首帧（Start Frame）**：保存到 `{start_rel}`（参考图：`{ref_desc}`）")
             lines += ["```text", sprompt, "```", "", "```bash", scmd, "```", ""]
             sh_lines += [
                 f'if [ ! -f {shlex.quote(start_rel)} ]; then',
@@ -203,10 +245,11 @@ def mode_export(mf: dict, only: set[str], gflow_model: str, gflow_project: str, 
                 "fi",
             ]
 
-        end_refs = [anchor_rel, start_rel, *shot.get("ref_images", [])]
-        eprompt = _compose_prompt(shot.get("end_prompt", ""), mf, "end", prev_id if chained else None)
+        end_refs = _build_refs(mf, shot, "end", anchor_rel, start_rel)
+        eprompt = _compose_prompt(shot.get("end_prompt", ""), mf, "end", prev_id if chained else None, shot=shot)
         ecmd = _shell_cmd(_build_gflow_image_cmd("gflow", eprompt, end_rel, gflow_model, end_refs, vis, gflow_project))
-        lines.append(f"- **尾帧（End Frame）**：保存到 `{end_rel}`（参考图：`{', '.join(end_refs)}`）")
+        end_ref_desc = ", ".join(end_refs) if end_refs else "无参考图（t2i）"
+        lines.append(f"- **尾帧（End Frame）**：保存到 `{end_rel}`（参考图：`{end_ref_desc}`）")
         lines += ["```text", eprompt, "```", "", "```bash", ecmd, "```", ""]
         sh_lines += [
             f'if [ ! -f {shlex.quote(end_rel)} ]; then',
@@ -226,6 +269,22 @@ def mode_export(mf: dict, only: set[str], gflow_model: str, gflow_project: str, 
     print(f"EXPORT_FRAMES_DONE -> {out_md} & {out_sh}")
 
 
+def _normalize_output_to_png(out_p: Path, overwrite: bool = False) -> bool:
+    """若 gflow 按响应格式写成 .jpg/.jpeg/.webp，则统一转为预期的 .png 路径。"""
+    if out_p.suffix.lower() != ".png":
+        return out_p.is_file()
+    for ext in (".jpg", ".jpeg", ".webp"):
+        sib = out_p.with_suffix(ext)
+        if sib.is_file():
+            if overwrite or not out_p.is_file() or sib.stat().st_mtime > out_p.stat().st_mtime:
+                with Image.open(sib) as im:
+                    im.convert("RGB").save(out_p, format="PNG")
+                sib.unlink(missing_ok=True)
+                print(f"[normalize] {sib.name} -> {out_p.name}", flush=True)
+            return out_p.is_file()
+    return out_p.is_file()
+
+
 def mode_gflow(
     mf: dict,
     only: set[str],
@@ -235,6 +294,7 @@ def mode_gflow(
     vis: str,
     dry_run: bool,
     safezone: bool,
+    start_only: bool = False,
 ) -> None:
     gflow_bin = os.environ.get("GFLOW_BIN") or shutil.which("gflow")
     if not gflow_bin:
@@ -256,6 +316,8 @@ def mode_gflow(
         anchor_p.parent.mkdir(parents=True, exist_ok=True)
 
     def _run_step(cmd: list[str], out_p: Path, label: str) -> None:
+        if not dry_run and not force:
+            _normalize_output_to_png(out_p)
         if out_p.is_file() and not force:
             print(f"[cached] {out_p}", flush=True)
             return
@@ -266,6 +328,8 @@ def mode_gflow(
         r = subprocess.run(cmd, cwd=str(ROOT))
         if r.returncode != 0:
             raise SystemExit(f"gflow {label} 失败（退出码 {r.returncode}），已停止后续步骤。")
+        if not _normalize_output_to_png(out_p, overwrite=True):
+            raise SystemExit(f"gflow {label} 虽退出码 0，但未找到输出图片: {out_p}")
 
     anchor_prompt = _compose_prompt(mf.get("style_anchor", {}).get("prompt", ""), mf, "anchor")
     _run_step(
@@ -295,18 +359,19 @@ def mode_gflow(
                 shutil.copy2(prev_end_p, start_p)
                 print(f"[chain_prev_end] {prev_end_p.name} -> {start_p.name}", flush=True)
         else:
-            refs = [anchor_rel, *shot.get("ref_images", [])]
-            sprompt = _compose_prompt(shot.get("start_prompt", ""), mf, "start")
+            refs = _build_refs(mf, shot, "start", anchor_rel, start_rel)
+            sprompt = _compose_prompt(shot.get("start_prompt", ""), mf, "start", shot=shot)
             _run_step(_build_gflow_image_cmd(gflow_bin, sprompt, start_rel, model, refs, vis, project), start_p, f"{sid}_start")
 
-        end_refs = [anchor_rel, start_rel, *shot.get("ref_images", [])]
-        eprompt = _compose_prompt(shot.get("end_prompt", ""), mf, "end", prev_id)
-        _run_step(_build_gflow_image_cmd(gflow_bin, eprompt, end_rel, model, end_refs, vis, project), end_p, f"{sid}_end")
+        if not (start_only or shot.get("start_only")):
+            end_refs = _build_refs(mf, shot, "end", anchor_rel, start_rel)
+            eprompt = _compose_prompt(shot.get("end_prompt", ""), mf, "end", prev_id, shot=shot)
+            _run_step(_build_gflow_image_cmd(gflow_bin, eprompt, end_rel, model, end_refs, vis, project), end_p, f"{sid}_end")
 
         prev_end_rel, prev_end_p, prev_id = end_rel, end_p, sid
 
     if not dry_run:
-        mode_check(mf, only, safezone=safezone)
+        mode_check(mf, only, safezone=safezone, start_only=start_only)
     else:
         print("GFLOW_FRAMES_DRY_RUN_OK")
 
@@ -337,7 +402,7 @@ def _mime_for(p: Path) -> str:
     return "image/png"
 
 
-def mode_api(mf: dict, only: set[str], force: bool, model: str, safezone: bool) -> None:
+def mode_api(mf: dict, only: set[str], force: bool, model: str, safezone: bool, start_only: bool = False) -> None:
     api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if not api_key:
         raise SystemExit(
@@ -376,7 +441,8 @@ def mode_api(mf: dict, only: set[str], force: bool, model: str, safezone: bool) 
             im.convert("RGB").save(out_path, format="PNG")
         print(f"[gemini api ok] {out_path}", flush=True)
 
-    anchor_p = _anchor_path(mf)
+    anchor_rel = mf.get("style_anchor", {}).get("file") or "素材/首尾帧/style_anchor.png"
+    anchor_p = ROOT / anchor_rel
     if force or not anchor_p.is_file():
         print(f"生成视觉锚点 {anchor_p} ({model})...", flush=True)
         _call_img(_compose_prompt(mf.get("style_anchor", {}).get("prompt", ""), mf, "anchor"), [], anchor_p)
@@ -392,29 +458,29 @@ def mode_api(mf: dict, only: set[str], force: bool, model: str, safezone: bool) 
             prev_end_p, prev_id = end_p, sid
             continue
 
-        extra_refs = [ROOT / r for r in shot.get("ref_images", [])]
         if shot.get("chain_prev_end") and prev_end_p and prev_end_p.is_file():
             start_p.parent.mkdir(parents=True, exist_ok=True)
             if force or not start_p.is_file():
                 shutil.copy2(prev_end_p, start_p)
                 print(f"[chain_prev_end] {prev_end_p.name} -> {start_p.name}", flush=True)
         elif force or not start_p.is_file():
-            refs = [anchor_p, *extra_refs]
+            refs = [ROOT / r for r in _build_refs(mf, shot, "start", anchor_rel, f"素材/首尾帧/{sid}_start.png")]
             print(f"生成首帧 {start_p.name}...", flush=True)
-            _call_img(_compose_prompt(shot.get("start_prompt", ""), mf, "start"), refs, start_p)
+            _call_img(_compose_prompt(shot.get("start_prompt", ""), mf, "start", shot=shot), refs, start_p)
         else:
             print(f"[cached] {start_p}", flush=True)
 
-        if force or not end_p.is_file():
-            refs = [anchor_p, start_p, *extra_refs]
-            print(f"生成尾帧 {end_p.name}...", flush=True)
-            _call_img(_compose_prompt(shot.get("end_prompt", ""), mf, "end", prev_id), refs, end_p)
-        else:
-            print(f"[cached] {end_p}", flush=True)
+        if not (start_only or shot.get("start_only")):
+            if force or not end_p.is_file():
+                refs = [ROOT / r for r in _build_refs(mf, shot, "end", anchor_rel, f"素材/首尾帧/{sid}_start.png")]
+                print(f"生成尾帧 {end_p.name}...", flush=True)
+                _call_img(_compose_prompt(shot.get("end_prompt", ""), mf, "end", prev_id, shot=shot), refs, end_p)
+            else:
+                print(f"[cached] {end_p}", flush=True)
 
         prev_end_p, prev_id = end_p, sid
 
-    mode_check(mf, only, safezone=safezone)
+    mode_check(mf, only, safezone=safezone, start_only=start_only)
 
 
 def _render_frame_grid(items: list[tuple[str, Path]], out_path: Path, safezone: bool = False) -> None:
@@ -454,7 +520,7 @@ def _render_frame_grid(items: list[tuple[str, Path]], out_path: Path, safezone: 
     print(f"FRAME_GRID_DONE {out_path} ({len(items)} frames | {ow}x{oh} | q={q} | {nbytes / 1024 / 1024:.2f} MB)")
 
 
-def mode_check(mf: dict, only: set[str], safezone: bool = False) -> None:
+def mode_check(mf: dict, only: set[str], safezone: bool = False, start_only: bool = False) -> None:
     items_to_audit: list[tuple[str, Path]] = [("style_anchor", _anchor_path(mf))]
     for shot in mf.get("shots", []):
         sid = shot["id"]
@@ -462,13 +528,16 @@ def mode_check(mf: dict, only: set[str], safezone: bool = False) -> None:
             continue
         sp, ep = _shot_paths(sid)
         items_to_audit.append((f"{sid}_start", sp))
-        items_to_audit.append((f"{sid}_end", ep))
+        if not (start_only or shot.get("start_only")):
+            items_to_audit.append((f"{sid}_end", ep))
 
     ok_items: list[tuple[str, Path]] = []
     missing = 0
     warn = 0
     print("=== Gemini / Nano Banana 首尾帧图片校验 ===")
     for label, fp in items_to_audit:
+        if not fp.is_file():
+            _normalize_output_to_png(fp)
         if not fp.is_file():
             print(f"  [MISSING] {label:20s} -> {fp}")
             missing += 1
@@ -514,6 +583,7 @@ def main():
     ap.add_argument("--browser-visibility", choices=["headed", "auto", "headless"], default="", help="gflow 浏览器可见模式")
     ap.add_argument("--model", default=os.environ.get("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image"), help="官方 API 生图模型名")
     ap.add_argument("--safezone", action="store_true", help="check 模式叠加顶部12%%角标与底部22%%字幕安全区")
+    ap.add_argument("--start-only", action="store_true", help="仅生成与校验首帧，跳过尾帧")
     args = ap.parse_args()
 
     mf = _load_manifest(ROOT / args.manifest)
@@ -526,11 +596,11 @@ def main():
     if args.mode == "export":
         mode_export(mf, only, gflow_model=gflow_model, gflow_project=gflow_project, vis=vis)
     elif args.mode == "gflow":
-        mode_gflow(mf, only, force=args.force, model=gflow_model, project=gflow_project, vis=vis, dry_run=args.dry_run, safezone=args.safezone)
+        mode_gflow(mf, only, force=args.force, model=gflow_model, project=gflow_project, vis=vis, dry_run=args.dry_run, safezone=args.safezone, start_only=args.start_only)
     elif args.mode == "api":
-        mode_api(mf, only, force=args.force, model=args.model, safezone=args.safezone)
+        mode_api(mf, only, force=args.force, model=args.model, safezone=args.safezone, start_only=args.start_only)
     elif args.mode == "check":
-        mode_check(mf, only, safezone=args.safezone)
+        mode_check(mf, only, safezone=args.safezone, start_only=args.start_only)
 
 
 if __name__ == "__main__":
